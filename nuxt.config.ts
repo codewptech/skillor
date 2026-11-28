@@ -1,9 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ["@nuxt/image", "@comark/vue/nuxt"],
+  modules: ["@nuxt/image", "@comark/vue/nuxt", "@auth0/auth0-nuxt"],
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
-  modules: ["@auth0/auth0-nuxt"],
   runtimeConfig: {
     auth0: {
       domain: process.env.NUXT_AUTH0_DOMAIN,
