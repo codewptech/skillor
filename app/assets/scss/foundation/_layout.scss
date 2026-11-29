@@ -1,0 +1,7 @@
+// D003 reference scales at a 16px default root; preserve user zoom.
+$spacing: (1: 0.25rem, 2: 0.5rem, 3: 0.75rem, 4: 1rem, 6: 1.5rem, 8: 2rem, 12: 3rem, 16: 4rem, 24: 6rem);
+$containers: (standard: 82.5rem, focused: 62.5rem, reading: 47.5rem, classroom: 100rem, dialog-min: 30rem, dialog-max: 40rem);
+$radii: (sm: 0.25rem, md: 0.5rem, lg: 0.75rem, xl: 1rem);
+// Viewport reference thresholds; components may adapt sooner based on available space.
+$breakpoints: (large-mobile: 480px, tablet: 768px, laptop: 1024px, desktop: 1280px, large-desktop: 1536px);
+$motion: (fast: 120ms, normal: 150ms, overlay: 200ms, deliberate: 250ms);

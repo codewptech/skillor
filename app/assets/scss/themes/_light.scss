@@ -1,0 +1,54 @@
+@use "../foundation/colours";
+@use "../foundation/layout";
+
+:root {
+  color-scheme: light;
+  @each $name, $value in colours.$palette {
+    --sk-palette-#{$name}: #{$value};
+  }
+  @each $name, $value in layout.$spacing {
+    --sk-space-#{$name}: #{$value};
+  }
+  @each $name, $value in layout.$containers {
+    --sk-container-#{$name}: #{$value};
+  }
+  @each $name, $value in layout.$radii {
+    --sk-radius-#{$name}: #{$value};
+  }
+  @each $name, $value in layout.$motion {
+    --sk-motion-#{$name}: #{$value};
+  }
+  --sk-canvas: var(--sk-palette-canvas);
+  --sk-surface-cool: var(--sk-palette-surface-cool);
+  --sk-surface-warm: var(--sk-palette-surface-warm);
+  --sk-surface-selected: var(--sk-palette-surface-selected);
+  --sk-text: var(--sk-palette-text-primary);
+  --sk-text-muted: var(--sk-palette-text-secondary);
+  --sk-heading: var(--sk-palette-brand-navy);
+  --sk-border: var(--sk-palette-border-subtle);
+  --sk-action: var(--sk-palette-brand-royal);
+  --sk-action-hover: var(--sk-palette-action-hover);
+  --sk-action-text: var(--sk-palette-canvas);
+  --sk-focus: var(--sk-palette-brand-royal);
+  --sk-success: var(--sk-palette-success);
+  --sk-success-surface: var(--sk-palette-success-soft);
+  --sk-warning: var(--sk-palette-amber);
+  --sk-warning-surface: var(--sk-palette-warning-soft);
+  --sk-error: var(--sk-palette-error);
+  --sk-error-surface: var(--sk-palette-error-soft);
+  --sk-info: var(--sk-palette-brand-royal);
+  --sk-info-surface: var(--sk-palette-surface-selected);
+  --sk-footer-surface: var(--sk-palette-brand-navy);
+  --sk-footer-text: var(--sk-palette-border-subtle);
+  --sk-footer-hover: var(--sk-palette-footer-hover);
+  // Complementary accents are not taxonomy assignments. Teal on soft teal
+  // must not be used for normal text; use the primary text token instead.
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    @each $name, $value in layout.$motion {
+      --sk-motion-#{$name}: 0ms;
+    }
+  }
+}
