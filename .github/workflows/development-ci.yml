@@ -42,3 +42,34 @@ jobs:
         run: npx --no-install prisma generate
       - name: Build Nuxt
         run: npm run build
+      - name: Smoke test built server (synthetic config)
+        shell: bash
+        run: |
+          set -euo pipefail
+          NITRO_HOST=127.0.0.1 NITRO_PORT=3000 node .output/server/index.mjs > /tmp/skillor-smoke.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          if ! node --input-type=module <<'NODE'
+          let lastError;
+          for (let attempt = 0; attempt < 30; attempt++) {
+            try {
+              const response = await fetch('http://127.0.0.1:3000/api/v1/health', { signal: AbortSignal.timeout(1000) });
+              if (!response.ok) throw new Error('Health HTTP ' + response.status);
+              const body = await response.json();
+              if (body.status !== 'ok' || Number.isNaN(Date.parse(body.timestamp))) {
+                throw new Error('Unexpected health response');
+              }
+              console.log('Built server liveness verified');
+              process.exit(0);
+            } catch (error) {
+              lastError = error;
+              await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+          }
+          console.error(lastError);
+          process.exit(1);
+          NODE
+          then
+            cat /tmp/skillor-smoke.log
+            exit 1
+          fi
