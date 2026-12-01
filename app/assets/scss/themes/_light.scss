@@ -12,6 +12,13 @@
   @each $name, $value in layout.$containers {
     --sk-container-#{$name}: #{$value};
   }
+  @each $name, $value in layout.$layout {
+    --sk-layout-#{$name}: #{$value};
+  }
+  // Minimum heights allow controls to grow when their text wraps.
+  @each $name, $value in layout.$control-sizes {
+    --sk-control-min-#{$name}: #{$value};
+  }
   @each $name, $value in layout.$radii {
     --sk-radius-#{$name}: #{$value};
   }
@@ -27,10 +34,12 @@
   --sk-heading: var(--sk-palette-brand-navy);
   // Decorative only. Controls that need a visible boundary must meet non-text contrast independently.
   --sk-border: var(--sk-palette-border-subtle);
+  --sk-control-boundary: var(--sk-palette-text-secondary);
   --sk-action: var(--sk-palette-brand-royal);
   --sk-action-hover: var(--sk-palette-action-hover);
   --sk-action-text: var(--sk-palette-canvas);
   --sk-focus: var(--sk-palette-brand-royal);
+  --sk-focus-on-navy: var(--sk-palette-footer-hover);
   --sk-success: var(--sk-palette-success);
   --sk-success-surface: var(--sk-palette-success-soft);
   --sk-warning: var(--sk-palette-amber);
