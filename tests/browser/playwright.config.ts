@@ -2,13 +2,17 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
 
 const host = "127.0.0.1";
-const port = "3010";
+const port = process.env.SKILLOR_BROWSER_TEST_PORT ?? "3010";
+const portNumber = Number(port);
+if (!/^[1-9][0-9]{3,4}$/.test(port) || portNumber < 1024 || portNumber > 65535) {
+  throw new Error("SKILLOR_BROWSER_TEST_PORT must be a decimal port from 1024 to 65535");
+}
 const baseURL = "http://" + host + ":" + port;
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 
 export default defineConfig({
   testDir: ".",
-  outputDir: "../../.nuxt/playwright-results",
+  outputDir: "../../.nuxt/playwright-results/" + port,
   use: {
     browserName: "chromium",
     baseURL,
