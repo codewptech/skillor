@@ -25,6 +25,7 @@
   --sk-text: var(--sk-palette-text-primary);
   --sk-text-muted: var(--sk-palette-text-secondary);
   --sk-heading: var(--sk-palette-brand-navy);
+  // Decorative only. Controls that need a visible boundary must meet non-text contrast independently.
   --sk-border: var(--sk-palette-border-subtle);
   --sk-action: var(--sk-palette-brand-royal);
   --sk-action-hover: var(--sk-palette-action-hover);
@@ -41,8 +42,8 @@
   --sk-footer-surface: var(--sk-palette-brand-navy);
   --sk-footer-text: var(--sk-palette-border-subtle);
   --sk-footer-hover: var(--sk-palette-footer-hover);
-  // Complementary accents are not taxonomy assignments. Teal on soft teal
-  // must not be used for normal text; use the primary text token instead.
+  // Use primary text on soft teal for normal-sized copy. Reserve teal on
+  // soft teal for qualifying icons or large text.
 }
 
 @media (prefers-reduced-motion: reduce) {
