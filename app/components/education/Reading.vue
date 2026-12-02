@@ -14,7 +14,7 @@ defineProps<{ headings?: readonly { id: string; label: string }[] }>();
 </template>
 
 <style scoped>
-.reading { max-inline-size: min(var(--sk-container-reading, 47.5rem), 70ch); margin-inline: auto; overflow-wrap: anywhere; }
+.reading { font-family: "Source Serif 4", Georgia, serif; max-inline-size: min(var(--sk-container-reading, 47.5rem), 70ch); margin-inline: auto; overflow-wrap: anywhere; }
 a { color: var(--sk-action, LinkText); }
 a:focus-visible { outline: 2px solid var(--sk-focus, CanvasText); outline-offset: 2px; }
 </style>
