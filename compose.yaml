@@ -38,3 +38,15 @@ services:
         max-size: "10m"
         max-file: "3"
         compress: "true"
+
+  skillor-migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: build
+
+    env_file:
+      - .env
+
+    profiles:
+      - migration

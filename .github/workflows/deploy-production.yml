@@ -115,7 +115,17 @@ jobs:
           git reset --hard "$DEPLOY_SHA"
 
           echo "Building production images..."
-          docker compose build skillor
+          docker compose build skillor skillor-migrate
+
+          echo "Running database migrations..."
+          docker compose \
+            --profile migration \
+            run \
+            --rm \
+            skillor-migrate \
+            npx prisma migrate deploy
+
+          echo "Database migrations completed successfully."
 
           echo "Starting production application..."
           if ! docker compose up -d --wait --wait-timeout 120; then
@@ -125,7 +135,7 @@ jobs:
             exit 1
           fi
 
-          echo "Production deployment healthy and database ready."
+          echo "Production deployment healthy."
           docker compose ps
 
           REMOTE
