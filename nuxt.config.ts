@@ -3,6 +3,14 @@ export default defineNuxtConfig({
   modules: ["@nuxt/image", "@comark/vue/nuxt", "@auth0/auth0-nuxt"],
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
+  routeRules: {
+    "/_nuxt/**": {
+      headers: { "cache-control": "public, max-age=31536000, immutable" },
+    },
+    "/_nuxt/builds/latest.json": {
+      headers: { "cache-control": "no-cache, must-revalidate" },
+    },
+  },
   runtimeConfig: {
     auth0: {
       domain: process.env.NUXT_AUTH0_DOMAIN,
