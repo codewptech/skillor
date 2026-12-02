@@ -39,8 +39,15 @@ export function enqueueUserSync(user: Auth0User): boolean {
   // Update the user's latest profile without resetting
   // the retry counter or scheduled retry time.
   if (existing) {
-    state.jobs.set(user.sub, { ...existing, user });
-    invalidateUserSyncCache(user.sub);
+    const profile = existing.user;
+    if (
+      (profile.email ?? null) !== (user.email ?? null) ||
+      (profile.name ?? null) !== (user.name ?? null) ||
+      (profile.picture ?? null) !== (user.picture ?? null)
+    ) {
+      state.jobs.set(user.sub, { ...existing, user });
+      invalidateUserSyncCache(user.sub);
+    }
     return true;
   }
 

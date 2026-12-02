@@ -206,3 +206,69 @@ test("an in-flight middleware success leaves the cache stale if work became pend
   assert.equal(hasPendingUserSync(original.sub), true);
   assert.equal(isUserSyncRequired(original.sub), true);
 });
+
+test("repeated equivalent requests cannot starve a successful in-flight write", async () => {
+  const write = Promise.withResolvers();
+  sync = () => write.promise;
+  enqueueUserSync(original);
+  now += 5_000;
+  const active = processUserSyncQueue();
+  for (let count = 0; count < 10; count++) {
+    await handleRequest({ ...original });
+  }
+  write.resolve();
+  await active;
+  assert.equal(hasPendingUserSync(original.sub), false);
+  assert.equal(isUserSyncRequired(original.sub), false);
+  await processUserSyncQueue();
+  assert.deepEqual(calls, [original]);
+});
+
+test("equivalent requests preserve failed-write backoff and allow its retry to finish", async () => {
+  const first = Promise.withResolvers();
+  const retry = Promise.withResolvers();
+  sync = () => calls.length === 1 ? first.promise : retry.promise;
+  enqueueUserSync(original);
+  now += 5_000;
+  const active = processUserSyncQueue();
+  await handleRequest({ ...original });
+  first.reject(new Error("temporary failure"));
+  await active;
+  assert.equal(isUserSyncRequired(original.sub), true);
+
+  now += 9_999;
+  await handleRequest({ ...original });
+  await processUserSyncQueue();
+  assert.equal(calls.length, 1);
+  now++;
+  const retrying = processUserSyncQueue();
+  await handleRequest({ ...original });
+  retry.resolve();
+  await retrying;
+  assert.deepEqual(calls, [original, original]);
+  assert.equal(hasPendingUserSync(original.sub), false);
+  assert.equal(isUserSyncRequired(original.sub), false);
+});
+
+test("each persisted field change supersedes the in-flight profile", async () => {
+  for (const replacement of [
+    { ...original, name: "Changed" },
+    { ...original, email: "changed@example.invalid" },
+    { ...original, picture: "https://example.invalid/avatar" },
+  ]) {
+    const write = Promise.withResolvers();
+    sync = () => write.promise;
+    enqueueUserSync(original);
+    now += 5_000;
+    const active = processUserSyncQueue();
+    enqueueUserSync(replacement);
+    enqueueUserSync({ ...replacement });
+    write.resolve();
+    await active;
+    assert.equal(hasPendingUserSync(original.sub), true);
+    assert.equal(isUserSyncRequired(original.sub), true);
+    await processUserSyncQueue();
+    assert.deepEqual(calls.slice(-2), [original, replacement]);
+    assert.equal(hasPendingUserSync(original.sub), false);
+  }
+});
