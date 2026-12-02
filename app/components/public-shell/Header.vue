@@ -91,15 +91,15 @@ watch(() => route.fullPath, closeMenu);
 <style scoped>
 .header, .menu, nav > ul, form { display: flex; align-items: center; gap: var(--sk-space-3, .75rem); }
 .header { justify-content: space-between; flex-wrap: wrap; padding: var(--sk-space-4, 1rem); background: var(--sk-canvas, Canvas); }
-.menu { flex-wrap: wrap; }
+.menu { flex-wrap: wrap; min-inline-size: 0; max-inline-size: 100%; }
 ul { list-style: none; padding: 0; margin: 0; }
 li { position: relative; }
 a { color: var(--sk-action, LinkText); }
 .active { font-weight: 700; text-decoration-thickness: .15em; }
 .submenu { background: var(--sk-canvas, Canvas); padding: var(--sk-space-3, .75rem); }
 button, input { font: inherit; min-block-size: var(--sk-control-min-standard, 2.75rem); }
-input { min-inline-size: 0; max-inline-size: 100%; border: 1px solid var(--sk-control-boundary, CanvasText); }
-form { flex-wrap: wrap; }
+input { min-inline-size: 0; inline-size: min(100%, 12rem); max-inline-size: 100%; border: 1px solid var(--sk-control-boundary, CanvasText); }
+form { flex-wrap: wrap; min-inline-size: 0; max-inline-size: 100%; }
 :focus-visible { outline: 2px solid var(--sk-focus, CanvasText); outline-offset: 2px; }
 .menu-toggle, .menu { display: none; }
 .menu-toggle { display: inline-block; }
