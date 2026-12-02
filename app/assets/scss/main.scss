@@ -1,0 +1,3 @@
+// Single intended global entry point. Register in Nuxt only after the
+// coordinated Sass dependency/lockfile task and successful build.
+@use "themes/light";
