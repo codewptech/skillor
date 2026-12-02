@@ -11,6 +11,7 @@ defineProps<{
 }>();
 
 const route = useRoute();
+const router = useRouter();
 const menuOpen = ref(false);
 const learnOpen = ref(false);
 const menuButton = ref<HTMLButtonElement>();
@@ -22,8 +23,13 @@ function setLearnButton(el: unknown) {
 const menuId = useId();
 const learnId = useId();
 
-function active(to: string) {
-  return route.path === to || (to !== "/" && route.path.startsWith(to + "/"));
+function current(to: string, includeDescendants = false) {
+  const destination = router.resolve(to);
+  const pathMatches = route.path === destination.path
+    || (includeDescendants && destination.path !== "/" && route.path.startsWith(destination.path + "/"));
+  return pathMatches && Object.entries(destination.query).every(
+    ([key, value]) => JSON.stringify(route.query[key]) === JSON.stringify(value),
+  );
 }
 
 function closeMenu() {
@@ -58,7 +64,8 @@ watch(() => route.fullPath, closeMenu);
         <ul>
           <li v-for="label in primaryLabels" :key="label">
             <NuxtLink v-if="destinations[label]" :to="destinations[label]!"
-              :class="{ active: active(destinations[label]!) }" @click="closeMenu">{{ label }}</NuxtLink>
+              :class="{ active: current(destinations[label]!, true) }"
+              :aria-current="current(destinations[label]!) ? 'page' : 'false'" @click="closeMenu">{{ label }}</NuxtLink>
             <template v-if="label === 'Learn' && learnLinks?.length">
               <button :ref="setLearnButton" type="button" :aria-expanded="learnOpen" :aria-controls="learnId"
                 @click="learnOpen = !learnOpen">More learning links</button>
@@ -71,7 +78,7 @@ watch(() => route.fullPath, closeMenu);
           </li>
         </ul>
       </nav>
-      <form v-if="searchAction" role="search" :action="searchAction">
+      <form v-if="searchAction" role="search" aria-label="Global search" :action="searchAction" method="get">
         <label :for="menuId + '-search'">Search Skillor</label>
         <input :id="menuId + '-search'" name="q" type="search" required>
         <button type="submit">Search</button>
