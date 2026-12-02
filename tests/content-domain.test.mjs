@@ -76,6 +76,31 @@ test("duplicate titles and slugs still resolve to different public identities", 
   assert.throws(() => canonicalContentPath({ ...a, slug: "../draft" }, route));
 });
 
+test("canonical paths require complete public identity values", () => {
+  const item = identity(1, "reading");
+  const { publicId, slug } = item;
+  for (const path of [
+    `/articles/reading-guide/${publicId}0`,
+    `/articles/reading-guide/${publicId}`,
+    `/articles/${slug}/${publicId}0`,
+    `/articles/${slug}/draft-${publicId}`,
+    `/articles/${slug}-guide-${publicId}`,
+  ]) {
+    assert.throws(() => canonicalContentPath(item, () => path), TypeError);
+  }
+  for (const path of [
+    `/articles/${slug}/${publicId}`,
+    `/articles/${publicId}/${slug}`,
+    `/articles/${slug}-${publicId}`,
+    `/articles/${publicId}-${slug}`,
+  ]) {
+    assert.equal(
+      canonicalContentPath(item, () => path),
+      path,
+    );
+  }
+});
+
 const published = { published: true };
 const draft = { published: false };
 

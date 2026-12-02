@@ -35,7 +35,7 @@ export function isContentSlug(value: unknown): value is string {
   return typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }
 
-/** The caller supplies the route layout. Only validated identity segments reach it. */
+/** The layout must place the identity in whole segments or one exact joined segment. */
 export function canonicalContentPath(
   identity: PublicContentIdentity,
   route: (parts: PublicContentIdentity) => string,
@@ -47,11 +47,13 @@ export function canonicalContentPath(
   if (!isPublicContentId(publicId))
     throw new TypeError("Invalid public content ID");
   const path = route({ publicId, slug: identity.slug });
-  if (
-    !/^\/(?:[a-z0-9-]+\/)*[a-z0-9-]+$/.test(path) ||
-    !path.includes(publicId) ||
-    !path.includes(identity.slug)
-  ) {
+  const segments = path.split("/");
+  const { slug } = identity;
+  const hasIdentity =
+    (segments.includes(publicId) && segments.includes(slug)) ||
+    segments.includes(`${slug}-${publicId}`) ||
+    segments.includes(`${publicId}-${slug}`);
+  if (!/^\/(?:[a-z0-9-]+\/)*[a-z0-9-]+$/.test(path) || !hasIdentity) {
     throw new TypeError("Invalid canonical content path");
   }
   return path;
