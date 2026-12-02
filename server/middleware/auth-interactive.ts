@@ -1,19 +1,21 @@
-type AuthFailure = Error & {
-  code?: string;
-  statusCode?: number;
-  cause?: Response | { code?: string; message?: string };
-};
-
-function issuerUnavailable(error: AuthFailure): boolean {
-  if (error.cause instanceof Response) {
-    return error.cause.status === 429 || error.cause.status >= 500;
+function issuerUnavailable(
+  error: Error,
+  code: unknown,
+  statusCode: number | undefined,
+): boolean {
+  const { cause } = error;
+  if (cause instanceof Response) {
+    return cause.status === 429 || cause.status >= 500;
   }
-  if (error.code === "token_by_code_error") {
+  if (code === "token_by_code_error") {
     return (
-      error.statusCode === 429 ||
-      (error.statusCode !== undefined && error.statusCode >= 500) ||
-      (error.statusCode === undefined &&
-        error.cause?.message === "fetch failed")
+      statusCode === 429 ||
+      (statusCode !== undefined && statusCode >= 500) ||
+      (statusCode === undefined &&
+        typeof cause === "object" &&
+        cause !== null &&
+        "message" in cause &&
+        cause.message === "fetch failed")
     );
   }
   // Node fetch rejects before an HTTP response exists on transport failures.
@@ -71,28 +73,39 @@ export default defineEventHandler(async (event) => {
       const { appState } = await auth.completeInteractiveLogin(
         new URL(event.node.req.url!, appBaseUrl),
       );
-      redirect = safeReturnUrl(appState?.returnTo, appBaseUrl) ?? appBaseUrl;
+      const returnTo =
+        typeof appState === "object" &&
+        appState !== null &&
+        "returnTo" in appState
+          ? appState.returnTo
+          : undefined;
+      redirect = safeReturnUrl(returnTo, appBaseUrl) ?? appBaseUrl;
     }
   } catch (error) {
     let status = 500;
     let message = "Sign-in could not be completed.";
     let restart = "";
     if (error instanceof Error) {
-      const failure: AuthFailure = error;
-      if (issuerUnavailable(failure)) {
+      const code = "code" in error ? error.code : undefined;
+      const statusCode =
+        "statusCode" in error && typeof error.statusCode === "number"
+          ? error.statusCode
+          : undefined;
+      if (issuerUnavailable(error, code, statusCode)) {
         status = 503;
         message = "Sign-in is temporarily unavailable. Try again later.";
       } else if (
         path === callback &&
-        invalidTransactions.has(failure.code ?? "")
+        typeof code === "string" &&
+        invalidTransactions.has(code)
       ) {
         status = 400;
         message = "This sign-in request is missing, invalid, or expired.";
         restart = '<p><a href="/auth/login">Start sign-in again</a></p>';
       } else if (
         path === callback &&
-        failure.code === "token_by_code_error" &&
-        (failure.statusCode === undefined || failure.statusCode === 400)
+        code === "token_by_code_error" &&
+        (statusCode === undefined || statusCode === 400)
       ) {
         status = 400;
         message = "This sign-in response could not be verified.";
