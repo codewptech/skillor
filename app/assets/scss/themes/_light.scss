@@ -39,6 +39,8 @@
   --sk-action-hover: var(--sk-palette-action-hover);
   --sk-action-text: var(--sk-palette-canvas);
   --sk-focus: var(--sk-palette-brand-royal);
+  // Pair this inner ring with the standard outer ring on a light surface.
+  --sk-focus-on-action: var(--sk-palette-canvas);
   --sk-focus-on-navy: var(--sk-palette-footer-hover);
   --sk-success: var(--sk-palette-success);
   --sk-success-surface: var(--sk-palette-success-soft);
