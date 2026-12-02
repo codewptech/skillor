@@ -28,8 +28,8 @@ defineProps<{
 
 <style scoped>
 form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sk-space-3, .75rem); }
-label { display: grid; min-inline-size: 0; gap: var(--sk-space-1, .25rem); }
+label { display: grid; min-inline-size: 0; inline-size: min(100%, 16rem); gap: var(--sk-space-1, .25rem); }
 input, select, button { font: inherit; min-block-size: var(--sk-control-min-standard, 2.75rem); max-inline-size: 100%; }
-input, select { border: 1px solid var(--sk-control-boundary, CanvasText); }
+input, select { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; border: 1px solid var(--sk-control-boundary, CanvasText); }
 :focus-visible { outline: 2px solid var(--sk-focus, CanvasText); outline-offset: 2px; }
 </style>
