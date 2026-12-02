@@ -1,5 +1,5 @@
 import { syncUser } from "../services/user-sync.service";
-import { enqueueUserSync } from "../utils/user-sync-queue";
+import { enqueueUserSync, hasPendingUserSync } from "../utils/user-sync-queue";
 import {
   isUserSyncRequired,
   markUserSynced,
@@ -41,6 +41,11 @@ export default defineEventHandler(async (event) => {
     picture: auth0User.picture,
   };
 
+  if (hasPendingUserSync(user.sub)) {
+    enqueueUserSync(user);
+    return;
+  }
+
   if (!isUserSyncRequired(user.sub)) {
     return;
   }
@@ -48,7 +53,9 @@ export default defineEventHandler(async (event) => {
   try {
     await syncUser(user);
 
-    markUserSynced(user.sub);
+    if (!hasPendingUserSync(user.sub)) {
+      markUserSynced(user.sub);
+    }
   } catch (error) {
     invalidateUserSyncCache(user.sub);
 

@@ -1,5 +1,5 @@
 import { syncUser, type Auth0User } from "../services/user-sync.service";
-import { markUserSynced } from "./user-sync-cache";
+import { invalidateUserSyncCache, markUserSynced } from "./user-sync-cache";
 
 interface QueueJob {
   user: Auth0User;
@@ -39,7 +39,15 @@ export function enqueueUserSync(user: Auth0User): boolean {
   // Update the user's latest profile without resetting
   // the retry counter or scheduled retry time.
   if (existing) {
-    existing.user = user;
+    const profile = existing.user;
+    if (
+      (profile.email ?? null) !== (user.email ?? null) ||
+      (profile.name ?? null) !== (user.name ?? null) ||
+      (profile.picture ?? null) !== (user.picture ?? null)
+    ) {
+      state.jobs.set(user.sub, { ...existing, user });
+      invalidateUserSyncCache(user.sub);
+    }
     return true;
   }
 
@@ -54,6 +62,7 @@ export function enqueueUserSync(user: Auth0User): boolean {
     attempts: 0,
     nextRetryAt: Date.now() + INITIAL_RETRY_DELAY,
   });
+  invalidateUserSyncCache(user.sub);
 
   console.info("[USER_SYNC_QUEUE] Job added", {
     auth0Id: user.sub,
@@ -61,6 +70,10 @@ export function enqueueUserSync(user: Auth0User): boolean {
   });
 
   return true;
+}
+
+export function hasPendingUserSync(auth0Id: string): boolean {
+  return state.jobs.has(auth0Id);
 }
 
 /**
@@ -85,31 +98,37 @@ export async function processUserSyncQueue(): Promise<void> {
       try {
         await syncUser(job.user);
 
-        markUserSynced(auth0Id);
+        // A replacement may have arrived while the database write was pending.
+        if (state.jobs.get(auth0Id) !== job) {
+          continue;
+        }
 
         state.jobs.delete(auth0Id);
+        markUserSynced(auth0Id);
 
         console.info("[USER_SYNC_QUEUE] Job completed", {
           auth0Id,
           remaining: state.jobs.size,
         });
       } catch (error) {
-        job.attempts++;
+        // Backoff belongs to the subject, including any replacement profile.
+        const pending = state.jobs.get(auth0Id) ?? job;
+        pending.attempts++;
 
         const exponentialDelay = Math.min(
-          INITIAL_RETRY_DELAY * 2 ** job.attempts,
+          INITIAL_RETRY_DELAY * 2 ** pending.attempts,
           MAX_RETRY_DELAY,
         );
 
         // Add a small random jitter to avoid synchronized retries.
         const jitter = Math.floor(Math.random() * 1_000);
 
-        job.nextRetryAt = Date.now() + exponentialDelay + jitter;
+        pending.nextRetryAt = Date.now() + exponentialDelay + jitter;
 
         console.error("[USER_SYNC_QUEUE] Job failed", {
           auth0Id,
-          attempts: job.attempts,
-          nextRetryAt: new Date(job.nextRetryAt).toISOString(),
+          attempts: pending.attempts,
+          nextRetryAt: new Date(pending.nextRetryAt).toISOString(),
           error,
         });
       }
