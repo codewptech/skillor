@@ -15,6 +15,10 @@ const menuOpen = ref(false);
 const learnOpen = ref(false);
 const menuButton = ref<HTMLButtonElement>();
 let learnButton: HTMLButtonElement | undefined;
+function setLearnButton(el: unknown) {
+  learnButton = el instanceof HTMLButtonElement ? el : undefined;
+}
+
 const menuId = useId();
 const learnId = useId();
 
@@ -56,7 +60,7 @@ watch(() => route.fullPath, closeMenu);
             <NuxtLink v-if="destinations[label]" :to="destinations[label]!"
               :class="{ active: active(destinations[label]!) }" @click="closeMenu">{{ label }}</NuxtLink>
             <template v-if="label === 'Learn' && learnLinks?.length">
-              <button :ref="el => { learnButton = el instanceof HTMLButtonElement ? el : undefined }" type="button" :aria-expanded="learnOpen" :aria-controls="learnId"
+              <button :ref="setLearnButton" type="button" :aria-expanded="learnOpen" :aria-controls="learnId"
                 @click="learnOpen = !learnOpen">More learning links</button>
               <ul v-show="learnOpen" :id="learnId" class="submenu">
                 <li v-for="link in learnLinks" :key="link.to">
