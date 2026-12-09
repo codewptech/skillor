@@ -28,7 +28,7 @@ gateway_env=(env -i "HOME=$HOME" "PATH=$PATH" "SKILLOR_FEATURE_CACHE=$cache/feat
 for key in HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy NODE_EXTRA_CA_CERTS SSL_CERT_FILE; do
   if [[ -n "${!key:-}" ]]; then gateway_env+=("$key=${!key}"); fi
 done
-nohup "${gateway_env[@]}" node .devcontainer/preview-gateway.mjs >"$cache/gateway.log" 2>&1 </dev/null 8>&- &
+nohup "${gateway_env[@]}" node .devcontainer/preview-gateway.mjs >"$cache/gateway.log" 2>&1 </dev/null 8>&- 9>&- &
 pid=$!
 printf '%s\n' "$pid" >"$cache/gateway.pid"
 for ((i=0;i<20;i++)); do

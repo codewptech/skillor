@@ -130,11 +130,13 @@ function page(res,profile,message,refresh=false,status=503){
   res.writeHead(status,{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-robots-tag":"noindex, nofollow","retry-after":"5","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'"});
   res.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+(refresh?'<meta http-equiv="refresh" content="5">':'')+'<title>Skillor feature preview</title><style>body{font:16px system-ui;margin:3rem auto;max-width:44rem;padding:0 1rem;color:#142c42}code{overflow-wrap:anywhere}</style><h1>'+profile.title+'</h1><p>'+message+'</p><p>PR #'+profile.pr+' · <code>'+profile.sha+'</code></p><p>The combined preview is unaffected.</p></html>');
 }
-function handle(profile,req,res){
+async function handle(profile,req,res){
   if(req.url==="/__review_gateway_status"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({version,pr:profile.pr,active:active?.profile.pr||null,building:pending?.pr||null,revision:active?.profile.sha||null}));return;}
   if(!["GET","HEAD"].includes(req.method)||!req.url?.startsWith("/")||req.url.startsWith("//")||req.url.includes("\\")||/^\/(?:api\/auth|auth)(?:\/|$)/.test(req.url)){res.writeHead(403);res.end("Read-only preview");return;}
   if(active?.profile.pr===profile.pr&&active.child.exitCode===null&&active.child.signalCode===null){
-    active.last=Date.now();
+    const serving=active;
+    if(!await ownsListener(serving.child.pid)||active!==serving){res.writeHead(502,{"cache-control":"no-store"});res.end("Verified feature process unavailable");return;}
+    serving.last=Date.now();
     const headers={...req.headers,host:"127.0.0.1:3190"};
     for(const k of ["cookie","authorization","proxy-authorization","connection","upgrade","x-forwarded-host","x-forwarded-proto"])delete headers[k];
     const upstream=http.request({host:bind,port:backendPort,path:req.url,method:req.method,headers,timeout:15000},r=>{
@@ -153,7 +155,7 @@ function handle(profile,req,res){
 }
 try{
   for(const p of profiles){
-    const s=http.createServer((req,res)=>handle(p,req,res));
+    const s=http.createServer((req,res)=>{void handle(p,req,res).catch(e=>{console.error(e.message);if(!res.headersSent)res.writeHead(502);res.end();});});
     await new Promise((resolve,reject)=>{s.once("error",reject);s.listen(p.port,bind,resolve);});
     servers.push(s);
   }
