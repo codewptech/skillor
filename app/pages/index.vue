@@ -17,15 +17,16 @@ const destinations: Section[] = ["learn", "articles", "careers", "projects", "we
       <h2>Browse by interest</h2>
       <ul>
         <li v-for="destination in destinations" :key="destination">
-          <NuxtLink :to="'/' + destination">{{ labels[destination] }} <span aria-hidden="true">↗</span></NuxtLink>
+          <NuxtLink :to="'/' + destination">{{ labels[destination] }} <span aria-hidden="true">→</span></NuxtLink>
         </li>
       </ul>
     </nav>
   </section>
-  <Directory title="Explore sample content" state="success" :items="featured" />
+  <Directory class="featured" title="Explore sample content" state="success" :items="featured" />
 </template>
 
 <style scoped>
+.featured { --sk-card-min-width: 19rem; }
 .intro {
   display: grid;
   gap: clamp(1rem, 5vw, 4rem);
