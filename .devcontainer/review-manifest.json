@@ -9,16 +9,26 @@
     "15": "5446a1f1f977463e540a7e469459e8e1b534e17d",
     "16": "a25ff3bec5cf976d1eee5ef4884c5c991bb109ef",
     "18": "05bd8fde43f40e9e216ba5c11004c441ff7723c4",
-    "23": "23076e8431d10e20af10c1fffde42c81507f623b",
-    "24": "18adc7f6567642e662df0431efef03ec6d110e36",
+    "23": "67671ce7cffbe60beffc6474817f404e9eb898f8",
+    "24": "3021c1fbe49bf3f8b86ada612447f7ee4ff3a083",
     "25": "0c11be96f08aa3e84c72ac94a8528ab517975f86"
   },
   "notes": [
-    "Includes pending candidates #16/#23/#24/#25 for visual inspection; not independent acceptance.",
-    "New route wiring and synthetic content are review-only, not approved homepage or publishing contracts.",
-    "Original #18 app root replaced in preview wiring, retaining route announcer and shell skip link.",
-    "No live Auth0, database, search backend or published educational content. #25 pure helpers are present but not wired.",
-    "Uses #16 original locked dependencies; newer reconciliation remains unsubmitted.",
-    "No production workflow changes."
-  ]
+    "Review candidate for the existing private Codespace. Independent and owner visual acceptance are pending.",
+    "Normal routes serve review-only samples. Discovery projects synthetic public metadata through the included #25 helpers.",
+    "The app shell retains the route announcer and skip link from the #18 preview context.",
+    "Uses the original #16 lock and review-local font wiring. The permanent typography change is reviewed separately.",
+    "Live Auth0, live database, published content, remote search, registrations and downloads are unavailable."
+  ],
+  "reviewSources": {
+    "previousCombined": "cf19a58b09b61d5cbe9d1365df756306fc966580",
+    "visualComposition": "61662d6dae0a1e24325e2bf8cf0a004b0dc4d534",
+    "discoveryProjection": "29244562b18f4503b601cc227068ddb7d7453f51",
+    "launcher": "fd58f7388c7031b50f3915db331d16a620f82050"
+  },
+  "excludedCandidates": {
+    "baselineReconciliation": "d6784b86f314a8c9ff1972150d7e4b335da10992",
+    "tarRemediation": "59ab049684710f17552143c87123ce45f41ade1c",
+    "permanentTypographyRegistration": "5c8a3f2c0e16358cd37273904ddbfb65536054fa"
+  }
 }
