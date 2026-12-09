@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PublicLayout from "~/components/public-shell/PublicLayout.vue";
 import type { PrimaryDestinations, FooterGroup } from "~/components/public-shell/navigation";
+const review = useRuntimeConfig().public;
 const destinations: PrimaryDestinations = { Learn: "/learn", Articles: "/articles", Careers: "/careers", Projects: "/projects", Webinars: "/webinars" };
 const footerGroups: FooterGroup[] = [
   { label: "Learning", links: [{ label: "Learn", to: "/learn" }, { label: "Articles", to: "/articles" }, { label: "Resources", to: "/resources" }] },
@@ -11,7 +12,7 @@ useHead({ htmlAttrs: { lang: "en" }, title: "Skillor — Review", meta: [{ name:
 <template>
   <NuxtRouteAnnouncer />
   <PublicLayout :destinations="destinations" :footer-groups="footerGroups" :year="2026" :learn-links="[{label:'Resources',to:'/resources'}]" search-action="/search">
-    <div class="review-notice" role="note">Review build · synthetic sample content</div>
+    <div class="review-notice" role="note" :data-review-profile="review.reviewProfile" :data-review-revision="review.reviewRevision">{{ review.reviewLabel }} · synthetic sample content</div>
     <div class="review-page"><NuxtPage /></div>
   </PublicLayout>
 </template>

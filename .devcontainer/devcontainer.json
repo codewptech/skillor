@@ -43,8 +43,8 @@
   "otherPortsAttributes": {
     "onAutoForward": "ignore"
   },
-  "postStartCommand": "bash .devcontainer/review.sh refresh",
-  "postAttachCommand": "bash .devcontainer/review.sh refresh",
+  "postStartCommand": "bash .devcontainer/review.sh start",
+  "postAttachCommand": "bash .devcontainer/review.sh start",
   "hostRequirements": {
     "cpus": 2
   }
