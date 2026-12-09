@@ -52,10 +52,30 @@ port_free() {
   node -e 'const server = require("node:net").createServer();server.on("error",()=>process.exit(1));server.listen(3000,"127.0.0.1",()=>server.close())'
 }
 health() { curl --fail --silent --max-time 2 http://127.0.0.1:3000/api/v1/health >/dev/null; }
-# Stop only the recorded server, never an unrelated process answering on port 3000.
+# The previous launcher recorded the active cached revision, but not its PID.
+# Adopt only the process that owns the loopback listener from that exact build.
+legacy_pid() {
+  local previous target proc pid
+  previous="$(cat "$cache/current" 2>/dev/null || true)"
+  [[ "$previous" =~ ^[0-9a-f]{40}$ ]] || return 1
+  target="$cache/$previous"
+  [[ -f "$target/.ready" ]] || return 1
+  for proc in /proc/[0-9]*; do
+    pid="${proc##*/}"
+    if owns_server "$target" "$pid" && owns_listener "$pid"; then
+      printf '%s\n' "$pid"
+      return 0
+    fi
+  done
+  return 1
+}
+# Stop only the recorded or precisely identified legacy review server.
 stop_review() {
   local pid target i
   pid="$(cat "$cache/pid" 2>/dev/null || true)"
+  if [[ ! "$pid" =~ ^[1-9][0-9]*$ ]] || ! owns_listener "$pid"; then
+    pid="$(legacy_pid || true)"
+  fi
   if [[ "$pid" =~ ^[1-9][0-9]*$ ]]; then
     target="$(readlink "/proc/$pid/cwd" 2>/dev/null || true)"
     if [[ "$target" == "$root" || ( "${target%/*}" == "$cache" && "${target##*/}" =~ ^[0-9a-f]{40}$ ) ]]; then
