@@ -9,7 +9,7 @@ import { homedir } from "node:os";
 const profiles = JSON.parse(await readFile(new URL("./preview-profiles.json", import.meta.url), "utf8"));
 const cache = process.env.SKILLOR_FEATURE_CACHE || join(homedir(), ".cache/skillor-review/features");
 const version = process.env.SKILLOR_GATEWAY_VERSION || "unversioned";
-const backendPort = 3190;
+const backendPort = profile => profile.port + 100;
 const bind = "127.0.0.1";
 const idleMs = 5 * 60_000;
 const env = { HOME: homedir(), PATH: process.env.PATH, NUXT_TELEMETRY_DISABLED: "1",
@@ -48,15 +48,15 @@ function run(cmd,args,cwd,timeout=600000) {
   });
 }
 async function exists(path){try{await stat(path);return true;}catch{return false;}}
-async function portFree(){
+async function portFree(port){
   return new Promise(resolve=>{
     const s=net.createServer();s.once("error",()=>resolve(false));
-    s.listen(backendPort,bind,()=>s.close(()=>resolve(true)));
+    s.listen(port,bind,()=>s.close(()=>resolve(true)));
   });
 }
-async function ownsListener(pid){
+async function ownsListener(pid,port){
   try {
-    const address="0100007F:"+backendPort.toString(16).toUpperCase().padStart(4,"0");
+    const address="0100007F:"+port.toString(16).toUpperCase().padStart(4,"0");
     const rows=(await readFile("/proc/net/tcp","utf8")).split("\n").map(l=>l.trim().split(/\s+/)).filter(a=>a[1]===address&&a[3]==="0A");
     if(rows.length!==1||!/^[1-9]\d*$/.test(rows[0][9]))return false;
     const fds=await readdir("/proc/"+pid+"/fd");
@@ -66,8 +66,7 @@ async function ownsListener(pid){
 }
 async function stopActive(){
   const prior=active;active=undefined;
-  if(prior){terminate(prior.child);for(let i=0;i<60&&!await portFree();i++)await sleep(100);}
-  if(!await portFree())throw new Error("Feature runtime port occupied; refusing to replace another process");
+  if(prior){const port=backendPort(prior.profile);terminate(prior.child);for(let i=0;i<60&&!await portFree(port);i++)await sleep(100);if(!await portFree(port))throw new Error("Previous runtime did not stop");}
 }
 async function build(profile){
   const dir=join(cache,profile.sha);
@@ -92,16 +91,17 @@ async function build(profile){
   }finally{await rm(tmp,{recursive:true,force:true});}
 }
 async function launch(profile,dir){
-  if(!await portFree())throw new Error("Backend port occupied");
-  const child=spawn(process.execPath,[".output/server/index.mjs"],{cwd:dir,env:{...env,NODE_ENV:"production",NITRO_HOST:bind,NITRO_PORT:String(backendPort)},detached:true,stdio:"ignore"});
+  const port=backendPort(profile);
+  if(!await portFree(port))throw new Error("Backend port occupied");
+  const child=spawn(process.execPath,[".output/server/index.mjs"],{cwd:dir,env:{...env,NODE_ENV:"production",NITRO_HOST:bind,NITRO_PORT:String(port),NUXT_AUTH0_APP_BASE_URL:"http://127.0.0.1:"+port},detached:true,stdio:"ignore"});
   child.on("error",e=>console.error(e.message));
   let ready=false;
   try {
     for(let i=0;i<60;i++){
       if(child.exitCode!==null||child.signalCode!==null)break;
-      if(child.pid&&await ownsListener(child.pid)){
-        try{const r=await fetch("http://127.0.0.1:3190/api/v1/health",{signal:AbortSignal.timeout(1500)});
-          if(r.ok&&await ownsListener(child.pid)){ready=true;break;}
+      if(child.pid&&await ownsListener(child.pid,port)){
+        try{const r=await fetch("http://127.0.0.1:"+port+"/api/v1/health",{signal:AbortSignal.timeout(1500)});
+          if(r.ok&&await ownsListener(child.pid,port)){ready=true;break;}
         }catch{}
       }
       await sleep(500);
@@ -134,12 +134,12 @@ async function handle(profile,req,res){
   if(req.url==="/__review_gateway_status"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({version,pr:profile.pr,active:active?.profile.pr||null,building:pending?.pr||null,revision:active?.profile.sha||null}));return;}
   if(!["GET","HEAD"].includes(req.method)||!req.url?.startsWith("/")||req.url.startsWith("//")||req.url.includes("\\")||/^\/(?:api\/auth|auth)(?:\/|$)/.test(req.url)){res.writeHead(403);res.end("Read-only preview");return;}
   if(active?.profile.pr===profile.pr&&active.child.exitCode===null&&active.child.signalCode===null){
-    const serving=active;
-    if(!await ownsListener(serving.child.pid)||active!==serving){res.writeHead(502,{"cache-control":"no-store"});res.end("Verified feature process unavailable");return;}
+    const serving=active,port=backendPort(profile);
+    if(!await ownsListener(serving.child.pid,port)||active!==serving){res.writeHead(502,{"cache-control":"no-store"});res.end("Verified feature process unavailable");return;}
     serving.last=Date.now();
-    const headers={...req.headers,host:"127.0.0.1:3190"};
+    const headers={...req.headers,host:"127.0.0.1:"+port};
     for(const k of ["cookie","authorization","proxy-authorization","connection","upgrade","x-forwarded-host","x-forwarded-proto"])delete headers[k];
-    const upstream=http.request({host:bind,port:backendPort,path:req.url,method:req.method,headers,timeout:15000},r=>{
+    const upstream=http.request({host:bind,port,path:req.url,method:req.method,headers,timeout:15000},r=>{
       const h={...r.headers,"cache-control":"no-store","x-robots-tag":"noindex, nofollow","x-skillor-preview-pr":String(profile.pr),"x-skillor-preview-revision":profile.sha};delete h["set-cookie"];
       res.writeHead(r.statusCode||502,h);r.pipe(res);
     });
