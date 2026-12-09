@@ -12,8 +12,8 @@ defineProps<{
 
 <template>
   <footer>
-    <div class="brand-band"><Brand :symbol-src="symbolSrc" /></div>
-    <div class="lower">
+    <div class="brand-band"><div class="inner brand-inner"><Brand :symbol-src="symbolSrc" /></div></div>
+    <div class="lower"><div class="inner footer-grid">
       <nav v-for="group in groups" :key="group.label" :aria-label="group.label">
         <h2>{{ group.label }}</h2>
         <ul>
@@ -28,25 +28,27 @@ defineProps<{
           </template>
         </ul>
       </div>
-    </div>
+    </div></div>
   </footer>
 </template>
 
 <style scoped>
-.brand-band, .lower { padding: var(--sk-space-4, 1rem); }
+.inner { box-sizing: border-box; max-inline-size: var(--sk-container-standard, 82.5rem); margin-inline: auto; padding: var(--sk-space-6, 1.5rem) var(--sk-layout-gutter-mobile, 1rem); }
 .brand-band { background: var(--sk-surface-cool, Canvas); }
-.lower {
+.footer-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: var(--sk-space-6, 1.5rem);
-  background: var(--sk-footer-surface, Canvas);
-  color: var(--sk-footer-text, CanvasText);
 }
+.lower { background: var(--sk-footer-surface, Canvas); color: var(--sk-footer-text, CanvasText); }
 .lower h2 { color: var(--sk-canvas, CanvasText); font-size: 1rem; }
 .lower a { color: inherit; }
 .lower a:hover { color: var(--sk-footer-hover, LinkText); }
 .lower a:focus-visible { outline: 2px solid var(--sk-focus-on-navy, CanvasText); outline-offset: 2px; }
 ul { margin: 0; padding: 0; list-style: none; }
-.bottom { grid-column: 1 / -1; }
+.bottom { grid-column: 1 / -1; border-block-start: 1px solid var(--sk-text-muted, CanvasText); padding-block-start: 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+.lower li + li { margin-block-start: .35rem; }
+.lower .social li { margin: 0; }
+@media (min-width: 48rem) { .inner { padding-inline: var(--sk-layout-gutter-desktop, 2rem); } }
 .social { display: flex; flex-wrap: wrap; gap: var(--sk-space-4, 1rem); }
 </style>

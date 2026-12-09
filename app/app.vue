@@ -11,11 +11,12 @@ useHead({ htmlAttrs: { lang: "en" }, title: "Skillor — Review", meta: [{ name:
 <template>
   <NuxtRouteAnnouncer />
   <PublicLayout :destinations="destinations" :footer-groups="footerGroups" :year="2026" :learn-links="[{label:'Resources',to:'/resources'}]" search-action="/search">
-    <div class="review-notice" role="note">Engineering review · sample content and provisional route wiring · not approved for development integration</div>
+    <div class="review-notice" role="note">Review build · synthetic sample content</div>
     <div class="review-page"><NuxtPage /></div>
   </PublicLayout>
 </template>
 <style>
-.review-page { max-width: var(--sk-container-standard, 82.5rem); padding: clamp(1rem, 4vw, 3rem); margin: auto; min-height: 55vh; }
+.review-page { box-sizing: border-box; max-inline-size: var(--sk-container-standard, 82.5rem); padding: clamp(1rem, 4vw, 3rem) var(--sk-layout-gutter-mobile, 1rem); margin-inline: auto; min-block-size: 55vh; }
+@media (min-width: 48rem) { .review-page { padding-inline: var(--sk-layout-gutter-desktop, 2rem); } }
 .review-notice { background: var(--sk-surface-selected); color: var(--sk-text); padding: .65rem 1rem; text-align: center; font-size: .875rem; }
 </style>
