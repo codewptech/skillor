@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { homedir } from "node:os";
 
 const profiles = JSON.parse(await readFile(new URL("./preview-profiles.json", import.meta.url), "utf8"));
+if(!Array.isArray(profiles)||profiles.length!==6||new Set(profiles.map(p=>p.pr)).size!==6||new Set(profiles.map(p=>p.port)).size!==6||profiles.some(p=>!Number.isInteger(p.pr)||!Number.isInteger(p.port)||p.port<3001||p.port>3006||!/^[a-f0-9]{40}$/.test(p.sha)))throw new Error("Invalid preview profile manifest");
 const cache = process.env.SKILLOR_FEATURE_CACHE || join(homedir(), ".cache/skillor-review/features");
 const version = process.env.SKILLOR_GATEWAY_VERSION || "unversioned";
 const backendPort = profile => profile.port + 100;
@@ -25,7 +26,7 @@ const buildEnv = {...env};
 for (const key of ["HTTP_PROXY","HTTPS_PROXY","NO_PROXY","http_proxy","https_proxy","no_proxy","NODE_EXTRA_CA_CERTS","SSL_CERT_FILE"]) if (process.env[key]) buildEnv[key]=process.env[key];
 await mkdir(cache,{recursive:true,mode:0o700});
 const active=new Map(), failures=new Map();
-let pending, commandChild, stopping=false, warming=true;
+let pending, commandChild, startingChild, stopping=false, warming=true;
 const servers=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function terminate(child) {
@@ -95,18 +96,24 @@ async function build(profile){
 }
 async function launch(profile,dir){
   const port=backendPort(profile);
+  if(stopping)throw new Error("Gateway stopping");
   if(!await portFree(port))throw new Error("Backend port occupied");
+  if(stopping)throw new Error("Gateway stopping");
   const child=spawn(process.execPath,[".output/server/index.mjs"],{cwd:dir,env:{...env,NODE_ENV:"production",NITRO_HOST:bind,NITRO_PORT:String(port),NUXT_AUTH0_APP_BASE_URL:"http://127.0.0.1:"+port},detached:true,stdio:["ignore","pipe","pipe"]});
+  startingChild=child;
   child.stdout.on("data",b=>console.log("PR #"+profile.pr,b.toString().trim()));
   child.stderr.on("data",b=>console.error("PR #"+profile.pr,b.toString().trim()));
   child.on("error",e=>console.error(e.message));
   let ready=false;
   try {
     for(let i=0;i<60;i++){
-      if(child.exitCode!==null||child.signalCode!==null)break;
+      if(stopping||child.exitCode!==null||child.signalCode!==null)break;
       if(child.pid&&await ownsListener(child.pid,port)){
         try{const r=await fetch("http://127.0.0.1:"+port+"/api/v1/health",{signal:AbortSignal.timeout(1500)});
-          if(r.ok&&await ownsListener(child.pid,port)){ready=true;break;}
+          await r.arrayBuffer();
+          const home=await fetch("http://127.0.0.1:"+port+"/",{signal:AbortSignal.timeout(3000),redirect:"manual"});
+          const html=await home.text();
+          if(!stopping&&r.ok&&home.ok&&html.length>0&&await ownsListener(child.pid,port)){ready=true;break;}
         }catch{}
       }
       await sleep(500);
@@ -114,7 +121,7 @@ async function launch(profile,dir){
     if(!ready)throw new Error("Feature startup failed");
     active.set(profile.pr,{profile,child});
     child.once("exit",()=>{if(active.get(profile.pr)?.child===child){active.delete(profile.pr);if(!stopping)failures.set(profile.pr,"Application process exited");}});
-  }finally{if(!ready)terminate(child);}
+  }finally{startingChild=undefined;if(!ready)terminate(child);}
 }
 async function warmAll(){
   // Serial builds avoid concurrent npm/Nuxt compilation on the two-core machine.
@@ -180,7 +187,7 @@ try{
   }
 }catch(e){console.error(e.message);for(const s of servers)s.close();process.exit(1);}
 function shutdown(){
-  stopping=true;terminate(commandChild);
+  stopping=true;terminate(commandChild);terminate(startingChild);
   for(const runtime of active.values())terminate(runtime.child);
   for(const server of servers){server.close();server.closeAllConnections();}
   setTimeout(()=>process.exit(0),4000).unref();
