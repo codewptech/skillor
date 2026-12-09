@@ -11,7 +11,7 @@ useHead({ htmlAttrs: { lang: "en" }, title: "Skillor — Review", meta: [{ name:
 <template>
   <NuxtRouteAnnouncer />
   <PublicLayout :destinations="destinations" :footer-groups="footerGroups" :year="2026" :learn-links="[{label:'Resources',to:'/resources'}]" search-action="/search">
-    <div class="review-notice" role="note">Engineering review · sample content and provisional route wiring · not approved for development integration</div>
+    <div class="review-notice" role="note">Review build · synthetic sample content</div>
     <div class="review-page"><NuxtPage /></div>
   </PublicLayout>
 </template>
