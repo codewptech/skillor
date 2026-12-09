@@ -49,7 +49,7 @@ function escapeMenu(event: KeyboardEvent) {
   }
 }
 
-watch(() => route.fullPath, closeMenu);
+watch(() => route.fullPath.split("#", 1)[0], closeMenu);
 </script>
 
 <template>
