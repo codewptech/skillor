@@ -30,5 +30,5 @@ const headingId = useId();
 .directory { max-inline-size: var(--sk-container-standard, 100%); margin-inline: auto; }
 .feedback { padding: var(--sk-space-4, 1rem); background: var(--sk-surface-cool, Canvas); border-radius: var(--sk-radius-md, .5rem); }
 [role="alert"] { background: var(--sk-error-surface, Canvas); color: var(--sk-error, CanvasText); }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--sk-space-4, 1rem); list-style: none; padding: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--sk-card-min-width, 17rem)), 1fr)); gap: var(--sk-space-4, 1rem); list-style: none; padding: 0; }
 </style>
