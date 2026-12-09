@@ -13,7 +13,7 @@
   "portsAttributes": {
     "3000": {
       "label": "Skillor combined review",
-      "onAutoForward": "openBrowser"
+      "onAutoForward": "silent"
     },
     "3001": {
       "label": "PR #18 — Accessible starter",

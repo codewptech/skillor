@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$(pwd -P)"
+mode="${1:-start}"
 [[ "${CODESPACES:-}" == true && "$(git branch --show-current)" == review/combined && ! -f .env ]] || { echo "Review Codespace only; no .env" >&2; exit 1; }
+if [[ "$mode" == status ]]; then exec node .devcontainer/preview-status.mjs; fi
 umask 077
 cache="${SKILLOR_REVIEW_CACHE:-$HOME/.cache/skillor-review}"
 mkdir -p "$cache"
@@ -19,7 +21,11 @@ ready(){
     curl -fsS --max-time 2 "http://127.0.0.1:$port/__review_gateway_status" | grep -Fq "\"version\":\"$version\"" || return 1
   done
 }
-if owns_gateway && ready; then echo "Individual preview ports are ready."; exit 0; fi
+if [[ "$mode" != retry ]] && owns_gateway && ready; then
+  echo "Individual preview preparation is active."
+  if [[ "$mode" == --wait ]]; then flock -u 8; exec node .devcontainer/preview-status.mjs --wait; fi
+  exit 0
+fi
 if owns_gateway; then
   kill "$pid"
   for ((i=0;i<50;i++)); do kill -0 "$pid" 2>/dev/null || break; sleep .1; done
@@ -32,7 +38,11 @@ nohup "${gateway_env[@]}" node .devcontainer/preview-gateway.mjs >"$cache/gatewa
 pid=$!
 printf '%s\n' "$pid" >"$cache/gateway.pid"
 for ((i=0;i<20;i++)); do
-  if ready && owns_gateway; then echo "Individual preview ports 3001–3006 are ready. Keep all forwarded ports Private."; exit 0; fi
+  if ready && owns_gateway; then
+    echo "Automatic preparation of all six individual previews started; keep forwarded ports Private."
+    if [[ "$mode" == --wait ]]; then flock -u 8; exec node .devcontainer/preview-status.mjs --wait; fi
+    exit 0
+  fi
   kill -0 "$pid" 2>/dev/null || break
   sleep .5
 done

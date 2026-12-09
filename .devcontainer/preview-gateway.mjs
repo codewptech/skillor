@@ -2,7 +2,7 @@ import http from "node:http";
 import net from "node:net";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readFile, mkdir, mkdtemp, rm, rename, readdir, readlink, stat } from "node:fs/promises";
+import { readFile, mkdir, mkdtemp, rm, rename, readdir, readlink, stat, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
@@ -11,7 +11,7 @@ const cache = process.env.SKILLOR_FEATURE_CACHE || join(homedir(), ".cache/skill
 const version = process.env.SKILLOR_GATEWAY_VERSION || "unversioned";
 const backendPort = profile => profile.port + 100;
 const bind = "127.0.0.1";
-const idleMs = 5 * 60_000;
+const minFreeBytes = 2 * 1024 ** 3;
 const env = { HOME: homedir(), PATH: process.env.PATH, NUXT_TELEMETRY_DISABLED: "1",
   npm_config_userconfig: "/dev/null", npm_config_cache: join(cache,"npm"),
   GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0",
@@ -24,7 +24,8 @@ const env = { HOME: homedir(), PATH: process.env.PATH, NUXT_TELEMETRY_DISABLED: 
 const buildEnv = {...env};
 for (const key of ["HTTP_PROXY","HTTPS_PROXY","NO_PROXY","http_proxy","https_proxy","no_proxy","NODE_EXTRA_CA_CERTS","SSL_CERT_FILE"]) if (process.env[key]) buildEnv[key]=process.env[key];
 await mkdir(cache,{recursive:true,mode:0o700});
-let active, pending, failure, commandChild, stopping=false;
+const active=new Map(), failures=new Map();
+let pending, commandChild, stopping=false, warming=true;
 const servers=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function terminate(child) {
@@ -64,13 +65,11 @@ async function ownsListener(pid,port){
   }catch{}
   return false;
 }
-async function stopActive(){
-  const prior=active;active=undefined;
-  if(prior){const port=backendPort(prior.profile);terminate(prior.child);for(let i=0;i<60&&!await portFree(port);i++)await sleep(100);if(!await portFree(port))throw new Error("Previous runtime did not stop");}
-}
 async function build(profile){
   const dir=join(cache,profile.sha);
-  if(await exists(join(dir,".ready")))return dir;
+  if((await readFile(join(dir,".ready"),"utf8").catch(()=>"")).trim()===profile.sha && await exists(join(dir,".output/server/index.mjs")))return dir;
+  const space=await statfs(cache);
+  if(space.bavail*space.bsize<minFreeBytes)throw new Error("Not enough free disk space to build safely; no machine upgrade attempted");
   const tmp=await mkdtemp(join(cache,".candidate-"));
   try{
     await run("git",["clone","--quiet","--depth","1","--single-branch","--branch","review/feature-"+profile.pr,"https://github.com/codewptech/skillor.git",join(tmp,"source")],tmp,120000);
@@ -83,17 +82,23 @@ async function build(profile){
     if(pkg.scripts?.typecheck)await run("npm",["run","typecheck"],source);
     await run("npm",["run","build"],source);
     if(!await exists(join(source,".output/server/index.mjs")))throw new Error("Missing built application");
-    const {writeFile}=await import("node:fs/promises");
-    await writeFile(join(source,".ready"),profile.sha+"\n",{mode:0o600});
+    // Nitro production output is standalone, as in the application Dockerfile.
+    // Retain only that runtime, not a separate full dependency install for each preview.
+    const artifact=join(tmp,"artifact");
+    await mkdir(artifact,{mode:0o700});
+    await rename(join(source,".output"),join(artifact,".output"));
+    await writeFile(join(artifact,".ready"),profile.sha+"\n",{mode:0o600});
     if(await exists(dir))await rm(dir,{recursive:true,force:true});
-    await rename(source,dir);
+    await rename(artifact,dir);
     return dir;
   }finally{await rm(tmp,{recursive:true,force:true});}
 }
 async function launch(profile,dir){
   const port=backendPort(profile);
   if(!await portFree(port))throw new Error("Backend port occupied");
-  const child=spawn(process.execPath,[".output/server/index.mjs"],{cwd:dir,env:{...env,NODE_ENV:"production",NITRO_HOST:bind,NITRO_PORT:String(port),NUXT_AUTH0_APP_BASE_URL:"http://127.0.0.1:"+port},detached:true,stdio:"ignore"});
+  const child=spawn(process.execPath,[".output/server/index.mjs"],{cwd:dir,env:{...env,NODE_ENV:"production",NITRO_HOST:bind,NITRO_PORT:String(port),NUXT_AUTH0_APP_BASE_URL:"http://127.0.0.1:"+port},detached:true,stdio:["ignore","pipe","pipe"]});
+  child.stdout.on("data",b=>console.log("PR #"+profile.pr,b.toString().trim()));
+  child.stderr.on("data",b=>console.error("PR #"+profile.pr,b.toString().trim()));
   child.on("error",e=>console.error(e.message));
   let ready=false;
   try {
@@ -107,36 +112,52 @@ async function launch(profile,dir){
       await sleep(500);
     }
     if(!ready)throw new Error("Feature startup failed");
-    active={profile,child,last:Date.now()};
-    child.once("exit",()=>{if(active?.child===child)active=undefined;});
+    active.set(profile.pr,{profile,child});
+    child.once("exit",()=>{if(active.get(profile.pr)?.child===child){active.delete(profile.pr);if(!stopping)failures.set(profile.pr,"Application process exited");}});
   }finally{if(!ready)terminate(child);}
 }
-async function activate(profile){
-  if(pending||stopping)return;
-  pending=profile;failure=undefined;
-  const previous=active?.profile;
-  try{
-    // Keep the previous feature running until the replacement has built.
-    const dir=await build(profile);
-    await stopActive();await launch(profile,dir);
-    for(const item of await readdir(cache))if(/^[a-f0-9]{40}$/.test(item)&&item!==profile.sha)await rm(join(cache,item),{recursive:true,force:true});
-  }catch(e){
-    console.error("Feature "+profile.pr+":",e.message);
-    failure={pr:profile.pr,message:"Preview build or startup failed. Reload to retry, or check the Codespace preview log.",at:Date.now()};
-    if(!active&&previous&&await exists(join(cache,previous.sha,".ready")))try{await launch(previous,join(cache,previous.sha));}catch{}
-  }finally{pending=undefined;}
+async function warmAll(){
+  // Serial builds avoid concurrent npm/Nuxt compilation on the two-core machine.
+  for(const profile of profiles){
+    if(stopping)break;
+    pending=profile;
+    try{
+      const dir=await build(profile);
+      if(stopping)break;
+      await launch(profile,dir);
+      console.log("READY PR #"+profile.pr+" "+profile.sha+" http://127.0.0.1:"+profile.port);
+    }catch(e){
+      failures.set(profile.pr,e.message);
+      console.error("PR #"+profile.pr+":",e.message);
+    }finally{pending=undefined;}
+  }
+  warming=false;
+  console.log("Preview preparation complete: "+active.size+"/"+profiles.length+" ready");
+}
+async function servingProfile(profile){
+  const current=active.get(profile.pr);
+  if(!current||current.child.exitCode!==null||current.child.signalCode!==null)return undefined;
+  if(!await ownsListener(current.child.pid,backendPort(profile))||active.get(profile.pr)!==current)return undefined;
+  return current;
 }
 function page(res,profile,message,refresh=false,status=503){
   res.writeHead(status,{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-robots-tag":"noindex, nofollow","retry-after":"5","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'"});
   res.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+(refresh?'<meta http-equiv="refresh" content="5">':'')+'<title>Skillor feature preview</title><style>body{font:16px system-ui;margin:3rem auto;max-width:44rem;padding:0 1rem;color:#142c42}code{overflow-wrap:anywhere}</style><h1>'+profile.title+'</h1><p>'+message+'</p><p>PR #'+profile.pr+' · <code>'+profile.sha+'</code></p><p>The combined preview is unaffected.</p></html>');
 }
 async function handle(profile,req,res){
-  if(req.url==="/__review_gateway_status"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({version,pr:profile.pr,active:active?.profile.pr||null,building:pending?.pr||null,revision:active?.profile.sha||null}));return;}
-  if(!["GET","HEAD"].includes(req.method)||!req.url?.startsWith("/")||req.url.startsWith("//")||req.url.includes("\\")||/^\/(?:api\/auth|auth)(?:\/|$)/.test(req.url)){res.writeHead(403);res.end("Read-only preview");return;}
-  if(active?.profile.pr===profile.pr&&active.child.exitCode===null&&active.child.signalCode===null){
-    const serving=active,port=backendPort(profile);
-    if(!await ownsListener(serving.child.pid,port)||active!==serving){res.writeHead(502,{"cache-control":"no-store"});res.end("Verified feature process unavailable");return;}
-    serving.last=Date.now();
+  if(req.url==="/__review_gateway_status"){
+    const serving=await servingProfile(profile);
+    let healthy=false;
+    if(serving)try{const result=await fetch("http://127.0.0.1:"+backendPort(profile)+"/api/v1/health",{signal:AbortSignal.timeout(1500)});healthy=result.ok&&await servingProfile(profile)===serving;}catch{}
+    res.writeHead(200,{"content-type":"application/json","cache-control":"no-store","x-robots-tag":"noindex, nofollow"});
+    res.end(JSON.stringify({version,pr:profile.pr,ready:healthy,revision:healthy?profile.sha:null,expected:profile.sha,state:healthy?"ready":failures.has(profile.pr)?"failed":pending?.pr===profile.pr?"building":warming?"queued":"unavailable"}));return;
+  }
+  let pathname;
+  try{pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);}catch{res.writeHead(400);res.end();return;}
+  if(!["GET","HEAD"].includes(req.method)||!req.url?.startsWith("/")||req.url.startsWith("//")||req.url.includes("\\")||pathname.includes("\\")||/^\/(?:api\/auth|auth)(?:\/|$)/i.test(pathname)){res.writeHead(403);res.end("Read-only preview");return;}
+  const serving=await servingProfile(profile);
+  if(serving){
+    const port=backendPort(profile);
     const headers={...req.headers,host:"127.0.0.1:"+port};
     for(const k of ["cookie","authorization","proxy-authorization","connection","upgrade","x-forwarded-host","x-forwarded-proto"])delete headers[k];
     const upstream=http.request({host:bind,port,path:req.url,method:req.method,headers,timeout:15000},r=>{
@@ -147,11 +168,9 @@ async function handle(profile,req,res){
     upstream.on("error",()=>{if(!res.headersSent)res.writeHead(502);res.end();});
     req.on("aborted",()=>upstream.destroy());upstream.end();return;
   }
-  const document=req.method==="GET"&&(req.url==="/"||String(req.headers.accept||"").includes("text/html"));
-  if(!document){res.writeHead(503,{"cache-control":"no-store"});res.end("Feature is not active; open its page.");return;}
-  if(pending){page(res,profile,pending.pr===profile.pr?"Preparing the actual application. This page will refresh automatically.":"Another feature is building. Reload this page after it finishes.",pending.pr===profile.pr);return;}
-  if(failure?.pr===profile.pr&&Date.now()-failure.at<15000){page(res,profile,failure.message);return;}
-  void activate(profile);page(res,profile,"Preparing the actual application. This page will refresh automatically.",true);
+  if(failures.has(profile.pr)||!warming){page(res,profile,"Preview unavailable. Check the Codespace preview status and log.");return;}
+  page(res,profile,pending?.pr===profile.pr?"The application is being prepared automatically.":"This application is queued for automatic preparation.",false);
+
 }
 try{
   for(const p of profiles){
@@ -160,7 +179,11 @@ try{
     servers.push(s);
   }
 }catch(e){console.error(e.message);for(const s of servers)s.close();process.exit(1);}
-const idle=setInterval(()=>{if(!pending&&active&&Date.now()-active.last>idleMs)void stopActive().catch(e=>console.error(e.message));},30000);
-idle.unref();
-function shutdown(){stopping=true;clearInterval(idle);terminate(commandChild);terminate(active?.child);for(const s of servers)s.close();setTimeout(()=>process.exit(0),4000).unref();}
+function shutdown(){
+  stopping=true;terminate(commandChild);
+  for(const runtime of active.values())terminate(runtime.child);
+  for(const server of servers){server.close();server.closeAllConnections();}
+  setTimeout(()=>process.exit(0),4000).unref();
+}
 process.on("SIGTERM",shutdown);process.on("SIGINT",shutdown);
+void warmAll().catch(e=>{warming=false;console.error("Preview preparation failed:",e.message);});

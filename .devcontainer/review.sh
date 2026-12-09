@@ -5,7 +5,7 @@ root="$(pwd -P)"
 [[ "${CODESPACES:-}" == true ]] || { echo "Codespaces only" >&2; exit 1; }
 [[ ! -f .env ]] || { echo "Refusing local .env" >&2; exit 1; }
 [[ "$(git branch --show-current)" == review/combined ]] || { echo "Review branch required" >&2; exit 1; }
-if [[ "${1:-}" == previews ]]; then exec bash .devcontainer/preview-launch.sh; fi
+if [[ "${1:-}" == previews ]]; then shift; exec bash .devcontainer/preview-launch.sh "$@"; fi
 cache="${SKILLOR_REVIEW_CACHE:-$HOME/.cache/skillor-review}"
 mkdir -p "$cache"
 cache="$(cd "$cache" && pwd -P)"
@@ -127,23 +127,8 @@ case "$command" in
     [[ "$sha" =~ ^[a-f0-9]{40}$ && -f "$cache/$sha/.ready" ]] || { echo "No rollback build"; exit 1; }
     ;;
   feature)
-    # A reviewed accessible starter with its runtime configuration dependency.
-    [[ "${2:-}" == 18 ]] || { echo "Only the reviewed #18 profile is available."; exit 2; }
-    temporary="$(mktemp -d "$cache/.feature.XXXXXX")"
-    source="$temporary/source"
-    git init -q "$source"
-    git -C "$source" remote add origin https://github.com/codewptech/skillor.git
-    expected=(9069bfda17030d99102c51ae351eee29a4a3142b 5930f55cb7cbe45b83f7d38f3f99c8c1277d32bd 05bd8fde43f40e9e216ba5c11004c441ff7723c4)
-    refs=(refs/heads/development refs/pull/14/head refs/pull/18/head)
-    for i in 0 1 2; do
-      git -C "$source" fetch -q --no-tags origin "${refs[i]}"
-      [[ "$(git -C "$source" rev-parse FETCH_HEAD)" == "${expected[i]}" ]]
-      if [[ "$i" == 0 ]]; then git -C "$source" switch -q --detach FETCH_HEAD
-      else git -C "$source" -c user.name='Skillor review' -c user.email=review@skillor.invalid merge --no-edit --no-ff FETCH_HEAD
-      fi
-    done
-    sha="$(git -C "$source" rev-parse 'HEAD^{tree}')"
-    identity="Feature #18; tree $sha; base/dependencies ${expected[*]}"
+    echo "Individual previews now run separately on ports 3001–3006. Use review.sh previews status for their addresses."
+    exit 0
     ;;
   refresh|start|build)
     if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
@@ -160,7 +145,7 @@ case "$command" in
     source="$root"
     identity="Combined $sha"
     ;;
-  *) echo "Usage: review.sh refresh|status|rollback|feature 18" >&2; exit 2 ;;
+  *) echo "Usage: review.sh refresh|status|rollback|previews [status|--wait|retry]" >&2; exit 2 ;;
 esac
 
 dir="$cache/$sha"
