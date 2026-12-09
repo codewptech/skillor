@@ -5,6 +5,7 @@ root="$(pwd -P)"
 [[ "${CODESPACES:-}" == true ]] || { echo "Codespaces only" >&2; exit 1; }
 [[ ! -f .env ]] || { echo "Refusing local .env" >&2; exit 1; }
 [[ "$(git branch --show-current)" == review/combined ]] || { echo "Review branch required" >&2; exit 1; }
+if [[ "${1:-}" == previews ]]; then exec bash .devcontainer/preview-launch.sh; fi
 cache="${SKILLOR_REVIEW_CACHE:-$HOME/.cache/skillor-review}"
 mkdir -p "$cache"
 cache="$(cd "$cache" && pwd -P)"
@@ -165,6 +166,7 @@ esac
 dir="$cache/$sha"
 if [[ "$current" == "$sha" && -f "$dir/.ready" ]] && verified_server "$dir"; then
   echo "Review already serving $sha"
+  if [[ "$command" != feature && "$command" != rollback ]]; then bash .devcontainer/preview-launch.sh || echo "Individual gateway needs attention" >&2; fi
   exit 0
 fi
 if [[ ! -f "$dir/.ready" ]]; then
@@ -201,6 +203,7 @@ if launch "$dir"; then
   mv -Tf "$cache/current.next" "$cache/current"
   cat "$dir/.review-identity" 2>/dev/null || echo "Review serving $sha"
   echo "Port 3000. Keep visibility Private."
+  if [[ "$command" != feature && "$command" != rollback ]]; then bash .devcontainer/preview-launch.sh || echo "Individual gateway needs attention" >&2; fi
   for d in "$cache"/[0-9a-f]*; do
     [[ -d "$d" && "$(basename "$d")" =~ ^[0-9a-f]{40}$ ]] || continue
     [[ "$d" == "$dir" || "$d" == "$cache/$current" ]] || rm -rf -- "$d"

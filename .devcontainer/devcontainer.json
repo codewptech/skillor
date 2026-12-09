@@ -2,12 +2,42 @@
   "name": "Skillor private review",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
   "forwardPorts": [
-    3000
+    3000,
+    3001,
+    3002,
+    3003,
+    3004,
+    3005,
+    3006
   ],
   "portsAttributes": {
     "3000": {
       "label": "Skillor combined review",
       "onAutoForward": "openBrowser"
+    },
+    "3001": {
+      "label": "PR #18 — Accessible starter",
+      "onAutoForward": "silent"
+    },
+    "3002": {
+      "label": "PR #6 — Colour and layout",
+      "onAutoForward": "silent"
+    },
+    "3003": {
+      "label": "PR #12 — Typography",
+      "onAutoForward": "silent"
+    },
+    "3004": {
+      "label": "PR #23 — Public website shell",
+      "onAutoForward": "silent"
+    },
+    "3005": {
+      "label": "PR #24 — Educational discovery and reading",
+      "onAutoForward": "silent"
+    },
+    "3006": {
+      "label": "PR #25 — Public content discovery",
+      "onAutoForward": "silent"
     }
   },
   "otherPortsAttributes": {
