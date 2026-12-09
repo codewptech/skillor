@@ -1,0 +1,21 @@
+{
+  "name": "Skillor private review",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+  "forwardPorts": [
+    3000
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "Skillor combined review",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
+  "postCreateCommand": "bash .devcontainer/review.sh build",
+  "postStartCommand": "bash .devcontainer/review.sh start",
+  "hostRequirements": {
+    "cpus": 2
+  }
+}

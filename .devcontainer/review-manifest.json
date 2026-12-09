@@ -1,0 +1,20 @@
+{
+  "purpose": "Initial private Codespaces application smoke pilot, not full review-system completion or integration approval",
+  "base": "9069bfda17030d99102c51ae351eee29a4a3142b",
+  "heads": {
+    "13": "b5564be04335c0b75bb15593496cabd59a8f3283",
+    "14": "5930f55cb7cbe45b83f7d38f3f99c8c1277d32bd",
+    "15": "5446a1f1f977463e540a7e469459e8e1b534e17d",
+    "18": "05bd8fde43f40e9e216ba5c11004c441ff7723c4"
+  },
+  "excluded": [
+    "PR #5 workflow/governance (not needed for runtime pilot)",
+    "PR #6 and #12 (permanent styling/font activation pending)",
+    "PR #16 (registration pending)",
+    "PR #23 and #24 (architecture/route activation pending)",
+    "PR #25 (exact-head re-review pending)",
+    "new main baseline reconciliation (review pending)"
+  ],
+  "runtime": "Actual Nuxt app, synthetic Auth0 configuration; no live database or authentication; port 3000 private by default and owner must verify visibility",
+  "automaticRefresh": false
+}
