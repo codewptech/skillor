@@ -3,36 +3,48 @@
     "pr": 18,
     "port": 3001,
     "title": "Accessible starter",
-    "sha": "380b10563e76ddd9e255e44258441f3cf41553d6"
+    "sha": "4177a37e7665f9125ead313034f2f4cb8283dac5",
+    "combinedBase": "898c18e72b546a1495ef174894ba91bcd233857e",
+    "featureHead": "05bd8fde43f40e9e216ba5c11004c441ff7723c4"
   },
   {
     "pr": 6,
     "port": 3002,
     "title": "Colour and layout",
-    "sha": "e49e1e1952a83e496a9951b54b50e46e58c416a3"
+    "sha": "9c6fe19d74386d0beba903ae81eaf15fa6edd1c5",
+    "combinedBase": "898c18e72b546a1495ef174894ba91bcd233857e",
+    "featureHead": "159f23dff49a5962503c43746300a3928c6b66ce"
   },
   {
     "pr": 12,
     "port": 3003,
     "title": "Typography",
-    "sha": "ba7ac3a5601ccf398733fd684c4b1e64097caa69"
+    "sha": "b85db5a096e4f4a31a8174cd1d134214a522c887",
+    "combinedBase": "898c18e72b546a1495ef174894ba91bcd233857e",
+    "featureHead": "2147c8809731d304ae0c65892777723483681527"
   },
   {
     "pr": 23,
     "port": 3004,
     "title": "Public website shell",
-    "sha": "35774166afeab861cd3fd6329f396f3864f00e64"
+    "sha": "d6c1a3ce8ebe7c1330d399a21aa470097b0b095f",
+    "combinedBase": "898c18e72b546a1495ef174894ba91bcd233857e",
+    "featureHead": "67671ce7cffbe60beffc6474817f404e9eb898f8"
   },
   {
     "pr": 24,
     "port": 3005,
     "title": "Educational discovery and reading",
-    "sha": "7deb9f637ee79e038c2e69640bdb7fdff8b06db6"
+    "sha": "7292c61cdb3dd74a49ecc04ec3a60f97bd35d8d5",
+    "combinedBase": "898c18e72b546a1495ef174894ba91bcd233857e",
+    "featureHead": "3021c1fbe49bf3f8b86ada612447f7ee4ff3a083"
   },
   {
     "pr": 25,
     "port": 3006,
     "title": "Public content discovery",
-    "sha": "070aeb0dc7eeaa2db45eb54c075752e511cd1bd7"
+    "sha": "c4e1c1fc4aeec49a6da009d33e07f214afc8ac4b",
+    "combinedBase": "898c18e72b546a1495ef174894ba91bcd233857e",
+    "featureHead": "0c11be96f08aa3e84c72ac94a8528ab517975f86"
   }
 ]
