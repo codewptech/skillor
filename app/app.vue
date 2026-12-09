@@ -1,64 +1,21 @@
 <script setup lang="ts">
-useHead({ htmlAttrs: { lang: "en" }, title: "Skillor" });
+import PublicLayout from "~/components/public-shell/PublicLayout.vue";
+import type { PrimaryDestinations, FooterGroup } from "~/components/public-shell/navigation";
+const destinations: PrimaryDestinations = { Learn: "/learn", Articles: "/articles", Careers: "/careers", Projects: "/projects", Webinars: "/webinars" };
+const footerGroups: FooterGroup[] = [
+  { label: "Learning", links: [{ label: "Learn", to: "/learn" }, { label: "Articles", to: "/articles" }, { label: "Resources", to: "/resources" }] },
+  { label: "Explore", links: [{ label: "Careers", to: "/careers" }, { label: "Projects", to: "/projects" }, { label: "Webinars", to: "/webinars" }] },
+];
+useHead({ htmlAttrs: { lang: "en" }, title: "Skillor — Review", meta: [{ name: "robots", content: "noindex, nofollow" }] });
 </script>
-
 <template>
-  <div class="starter">
-    <NuxtRouteAnnouncer />
-    <a class="starter__skip" href="#main-content">Skip to main content</a>
-
-    <header class="starter__content">
-      <span class="starter__brand">Skillor</span>
-    </header>
-
-    <main id="main-content" class="starter__content" tabindex="-1">
-      <h1>Practical business learning</h1>
-      <p>Explore business concepts, career paths, and professional skills.</p>
-    </main>
-  </div>
+  <NuxtRouteAnnouncer />
+  <PublicLayout :destinations="destinations" :footer-groups="footerGroups" :year="2026" :learn-links="[{label:'Resources',to:'/resources'}]" search-action="/search">
+    <div class="review-notice" role="note">Engineering review · sample content and provisional route wiring · not approved for development integration</div>
+    <div class="review-page"><NuxtPage /></div>
+  </PublicLayout>
 </template>
-
-<style scoped>
-.starter {
-  min-block-size: 100vh;
-  padding: var(--sk-layout-gutter-mobile, 1rem);
-  background: var(--sk-canvas, Canvas);
-  color: var(--sk-text, CanvasText);
-  font-family: inherit;
-  line-height: 1.65;
-}
-
-.starter__content {
-  max-inline-size: var(--sk-container-focused, 100%);
-  margin-inline: auto;
-}
-
-.starter__brand,
-h1 {
-  color: var(--sk-heading, CanvasText);
-}
-
-main {
-  margin-block-start: var(--sk-space-8, 2rem);
-}
-
-.starter__skip {
-  position: absolute;
-  inset-block-start: var(--sk-space-2, 0.5rem);
-  inset-inline-start: var(--sk-space-2, 0.5rem);
-  max-inline-size: calc(100% - 2rem);
-  padding: var(--sk-space-2, 0.5rem);
-  background: var(--sk-canvas, Canvas);
-  color: var(--sk-action, LinkText);
-}
-
-.starter__skip:not(:focus) {
-  clip-path: inset(50%);
-}
-
-.starter__skip:focus-visible,
-main:focus-visible {
-  outline: 2px solid var(--sk-focus, CanvasText);
-  outline-offset: 2px;
-}
+<style>
+.review-page { max-width: var(--sk-container-standard, 82.5rem); padding: clamp(1rem, 4vw, 3rem); margin: auto; min-height: 55vh; }
+.review-notice { background: var(--sk-surface-selected); color: var(--sk-text); padding: .65rem 1rem; text-align: center; font-size: .875rem; }
 </style>

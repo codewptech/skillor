@@ -1,0 +1,6 @@
+@use "themes/light";
+@use "foundation/typography";
+body { margin: 0; @include typography.role(body); color: var(--sk-text); background: var(--sk-canvas); }
+h1 { @include typography.role(h1); color: var(--sk-heading); }
+h2 { @include typography.role(h2); color: var(--sk-heading); }
+h3 { @include typography.role(h3); }

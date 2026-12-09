@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  css: ["~/assets/scss/main.scss"],
   modules: ["@nuxt/image", "@comark/vue/nuxt", "@auth0/auth0-nuxt"],
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
