@@ -1,5 +1,5 @@
 {
-  "name": "Skillor private review",
+  "name": "Skillor private review — clean rebuild",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
   "forwardPorts": [
     3000,
@@ -12,40 +12,37 @@
   ],
   "portsAttributes": {
     "3000": {
-      "label": "Skillor combined review",
+      "label": "Combined Skillor review",
       "onAutoForward": "silent"
     },
     "3001": {
-      "label": "PR #18 — Accessible starter",
+      "label": "Accessible starter",
       "onAutoForward": "silent"
     },
     "3002": {
-      "label": "PR #6 — Colour and layout",
+      "label": "Colour and layout",
       "onAutoForward": "silent"
     },
     "3003": {
-      "label": "PR #12 — Typography",
+      "label": "Typography",
       "onAutoForward": "silent"
     },
     "3004": {
-      "label": "PR #23 — Public website shell",
+      "label": "Public website shell",
       "onAutoForward": "silent"
     },
     "3005": {
-      "label": "PR #24 — Educational discovery and reading",
+      "label": "Educational discovery and reading",
       "onAutoForward": "silent"
     },
     "3006": {
-      "label": "PR #25 — Public content discovery",
+      "label": "Public content discovery",
       "onAutoForward": "silent"
     }
   },
   "otherPortsAttributes": {
     "onAutoForward": "ignore"
   },
-  "postStartCommand": "bash .devcontainer/review.sh start",
-  "postAttachCommand": "bash .devcontainer/review.sh start",
-  "hostRequirements": {
-    "cpus": 2
-  }
+  "postStartCommand": "bash .devcontainer/preview/start.sh",
+  "postAttachCommand": "bash .devcontainer/preview/start.sh"
 }

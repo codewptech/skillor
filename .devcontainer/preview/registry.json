@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "applicationBase": "9069bfda17030d99102c51ae351eee29a4a3142b",
+  "provenance": {
+    "previousCombined": "52fb6bd9709e22b898899f7e3dda12a54f0e2d24",
+    "visualComposition": "61662d6dae0a1e24325e2bf8cf0a004b0dc4d534",
+    "discoveryProjection": "29244562b18f4503b601cc227068ddb7d7453f51",
+    "includedBackendHeads": [
+      "b5564be04335c0b75bb15593496cabd59a8f3283",
+      "5930f55cb7cbe45b83f7d38f3f99c8c1277d32bd",
+      "5446a1f1f977463e540a7e469459e8e1b534e17d",
+      "a25ff3bec5cf976d1eee5ef4884c5c991bb109ef"
+    ],
+    "excludedCandidates": [
+      "d6784b86f314a8c9ff1972150d7e4b335da10992",
+      "59ab049684710f17552143c87123ce45f41ade1c",
+      "5c8a3f2c0e16358cd37273904ddbfb65536054fa"
+    ]
+  },
+  "profiles": [
+    {
+      "id": "combined",
+      "port": 3000,
+      "title": "Combined Skillor review",
+      "implementation": null,
+      "source": "combined",
+      "active": true
+    },
+    {
+      "id": "pr-18",
+      "port": 3001,
+      "title": "Accessible starter",
+      "implementation": "05bd8fde43f40e9e216ba5c11004c441ff7723c4",
+      "source": "combined",
+      "active": true
+    },
+    {
+      "id": "pr-6",
+      "port": 3002,
+      "title": "Colour and layout",
+      "implementation": "159f23dff49a5962503c43746300a3928c6b66ce",
+      "source": "combined",
+      "active": true
+    },
+    {
+      "id": "pr-12",
+      "port": 3003,
+      "title": "Typography",
+      "implementation": "2147c8809731d304ae0c65892777723483681527",
+      "source": "combined",
+      "active": true
+    },
+    {
+      "id": "pr-23",
+      "port": 3004,
+      "title": "Public website shell",
+      "implementation": "67671ce7cffbe60beffc6474817f404e9eb898f8",
+      "source": "combined",
+      "active": true
+    },
+    {
+      "id": "pr-24",
+      "port": 3005,
+      "title": "Educational discovery and reading",
+      "implementation": "3021c1fbe49bf3f8b86ada612447f7ee4ff3a083",
+      "source": "combined",
+      "active": true
+    },
+    {
+      "id": "pr-25",
+      "port": 3006,
+      "title": "Public content discovery",
+      "implementation": "0c11be96f08aa3e84c72ac94a8528ab517975f86",
+      "source": "combined",
+      "active": true
+    }
+  ],
+  "scopeNote": "Current individual profiles use the combined application snapshot, with the nominated implementation scope and an independent direct runtime. This does not imply a unique source delta or independent approval. Future distinct candidates must be pinned descendants of the current combined base and contain their exact implementation commit."
+}

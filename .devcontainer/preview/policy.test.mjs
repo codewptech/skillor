@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {validate} from "./policy.mjs";
+const plan=JSON.parse(readFileSync(new URL("./registry.json",import.meta.url)));
+test("seven explicit ports, distinct IDs",()=>assert.equal(validate(plan).length,7));
+test("duplicate profile fails",()=>{const p=structuredClone(plan);p.profiles[1]=p.profiles[0];assert.throws(()=>validate(p))});
+test("wrong port fails",()=>{const p=structuredClone(plan);p.profiles[1].port=3000;assert.throws(()=>validate(p))});
+test("arbitrary or unpinned candidate fails",()=>{const p=structuredClone(plan);p.profiles[1].source="main";assert.throws(()=>validate(p))});
+test("retirement is explicit and preserves enumeration",()=>{const p=structuredClone(plan);p.profiles[1].active=false;assert.equal(validate(p)[1].active,false)});
+test("combined cannot retire while features active",()=>{const p=structuredClone(plan);p.profiles[0].active=false;assert.throws(()=>validate(p))});
