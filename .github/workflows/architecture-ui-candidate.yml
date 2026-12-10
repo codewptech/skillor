@@ -1,0 +1,43 @@
+name: D001-D005 architecture UI validation
+on:
+  push:
+    branches: [sde01/architecture-led-ui]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NUXT_TELEMETRY_DISABLED: "1"
+      NUXT_AUTH0_DOMAIN: issuer.example.invalid
+      NUXT_AUTH0_CLIENT_ID: review-ci
+      NUXT_AUTH0_CLIENT_SECRET: synthetic-not-live
+      NUXT_AUTH0_SESSION_SECRET: "synthetic-only-session-secret-with-over-32-bytes"
+      NUXT_AUTH0_APP_BASE_URL: http://127.0.0.1:3000
+      DATABASE_URL: postgresql://review:review@127.0.0.1:1/review
+      DIRECT_URL: postgresql://review:review@127.0.0.1:1/review
+      NITRO_HOST: 127.0.0.1
+      NITRO_PORT: "3000"
+      NUXT_PUBLIC_REVIEW_PROFILE: combined
+      NUXT_PUBLIC_REVIEW_REVISION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm exec --no -- prisma generate
+      - run: npm run typecheck
+      - run: node --test tests/content-domain.test.mjs tests/education-directory-state.test.mjs tests/user-sync-queue.test.mjs tests/reference-architecture.test.mjs
+      - run: npm run build
+      - run: npm exec --no -- playwright install --with-deps chromium
+      - run: node tests/architecture-ui.verify.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skillor-architecture-ui-screenshots
+          path: /tmp/skillor-architecture-ui/*.png
+          if-no-files-found: ignore
