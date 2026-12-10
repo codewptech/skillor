@@ -2,7 +2,7 @@
 import PublicLayout from "~/components/public-shell/PublicLayout.vue";
 import Brand from "~/components/public-shell/Brand.vue";
 import {primaryDestinations,learningLinks,footerGroups} from "~/components/public-shell/navigation";
-import {reviewScope} from "~/utils/reference-preview";
+import {reviewScope} from "../shared/reference-presentation";
 const config=useRuntimeConfig().public,route=useRoute(),scope=computed(()=>reviewScope(config.reviewProfile));
 const classroom=computed(()=>/^\/learn\/[^/]+\/[^/]+\/lessons\//.test(route.path));
 const year=useState("copyright-year",()=>new Date().getFullYear());

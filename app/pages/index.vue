@@ -3,7 +3,7 @@ import type {ReferenceHome,ReferenceSection} from "../../shared/reference-view";
 import ExperienceIcon from "~/components/education/ExperienceIcon.vue";
 import LearningIllustration from "~/components/education/LearningIllustration.vue";
 import ContentCard from "~/components/education/ContentCard.vue";
-import {sectionNames,reviewScope} from "~/utils/reference-preview";
+import {sectionNames,reviewScope} from "../../shared/reference-presentation";
 const config=useRuntimeConfig().public,scope=computed(()=>reviewScope(config.reviewProfile));
 const {data,error,refresh}=await useFetch<ReferenceHome>("/api/v1/reference-preview",{query:{path:"/"},key:"reference-home"});
 const descriptions:Record<ReferenceSection,string>={learn:"Structured courses, modules and lessons.",articles:"Ideas, concepts and business insights.",careers:"Explore roles and professional directions.",projects:"Put your knowledge into practice.",webinars:"Educational sessions and discussions.",resources:"Guides, templates and learning materials."};

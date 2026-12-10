@@ -247,5 +247,16 @@
       "Preserve reference fixtures, identity, route and backend contracts",
       "No production change"
     ]
+  },
+  "uiArchitecture": {
+    "source": "Owner-supplied approved SK-ADR-001 through SK-ADR-005, D004 consolidated 2026-12-02",
+    "priorApplicationBase": "02c1da308604c3f4438bb5915051e58319429c1d",
+    "scope": "New reference UI with approved palette, typography, Phosphor, mobile-first tokens, complete navigation and three footer groups, 20 public-facing page types represented, distinct course/lesson and section experiences; server-delivered isolated reference models",
+    "limitations": [
+      "Actual logo symbol rights/asset and social URLs are unverified; wordmark retained; no invented logo or accounts",
+      "Actual DB publishing, secure Markdown/media, Auth0 student sessions and webinar eligibility remain unfinished product work. Protected example has safe metadata only. No real access action or legal policy simulated.",
+      "Page-specific design D006–D010 and launch inventory D018 are unresolved. Layout and copy are provisional reference implementations.",
+      "Original six feature review scopes retain metadata and same shared application; not separate feature code forks. No production changes."
+    ]
   }
 }

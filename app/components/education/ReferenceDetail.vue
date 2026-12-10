@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type {ReferenceDetail} from "../../../shared/reference-view";
-import {sectionNames} from "~/utils/reference-preview";
+import {sectionNames} from "../../../shared/reference-presentation";
 import ExperienceIcon from "./ExperienceIcon.vue";import ReferenceBlocks from "./ReferenceBlocks.vue";import RelatedContent from "./RelatedContent.vue";
 defineProps<{view:ReferenceDetail}>();
 </script>
