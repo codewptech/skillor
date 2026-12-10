@@ -1,0 +1,144 @@
+name: Skillor review lifecycle
+on:
+  schedule:
+    - cron: '7-59/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [sde04/issue-34-review-lifecycle]
+permissions:
+  contents: read
+concurrency:
+  group: skillor-review-lifecycle
+  cancel-in-progress: false
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: |
+          bash -n scripts/review-automation/managed-start.sh
+          node --check scripts/review-automation/managed-runtime.mjs
+          node --check scripts/review-automation/controller.mjs
+          node --test scripts/review-automation/*.test.mjs
+  plan:
+    needs: policy
+    if: github.ref == 'refs/heads/main' && vars.SKILLOR_REVIEW_AUTOMATION_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: read
+    outputs:
+      changed: ${{ steps.plan.outputs.changed }}
+      app: ${{ steps.plan.outputs.app }}
+      combined: ${{ steps.plan.outputs.combined }}
+      development: ${{ steps.plan.outputs.development }}
+      staging: ${{ steps.plan.outputs.staging }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/review-automation/controller.mjs plan
+  validate:
+    needs: plan
+    if: needs.plan.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      NUXT_TELEMETRY_DISABLED: '1'
+      NUXT_AUTH0_DOMAIN: issuer.example.invalid
+      NUXT_AUTH0_CLIENT_ID: review-ci
+      NUXT_AUTH0_CLIENT_SECRET: synthetic-not-live
+      NUXT_AUTH0_SESSION_SECRET: synthetic-only-session-secret-with-over-32-bytes
+      NUXT_AUTH0_APP_BASE_URL: http://127.0.0.1:3000
+      DATABASE_URL: postgresql://review:review@127.0.0.1:1/review
+      DIRECT_URL: postgresql://review:review@127.0.0.1:1/review
+      NITRO_HOST: 127.0.0.1
+      NITRO_PORT: '3000'
+      NUXT_PUBLIC_REVIEW_PROFILE: combined
+      NUXT_PUBLIC_REVIEW_REVISION: ${{ needs.plan.outputs.app }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.plan.outputs.app }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: |
+          npm ci --no-audit --no-fund
+          npm exec --no -- prisma generate
+          npm run typecheck
+          node --test tests/content-domain.test.mjs tests/education-directory-state.test.mjs tests/user-sync-queue.test.mjs
+          npm run build
+          npm exec --no -- playwright install --with-deps chromium
+          cp ../trusted/scripts/review-automation/smoke.mjs .skillor-trusted-smoke.mjs
+          node .skillor-trusted-smoke.mjs
+  promote:
+    needs: [plan, validate]
+    if: needs.plan.outputs.changed == 'true' && needs.validate.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          APP_SHA: ${{ needs.plan.outputs.app }}
+          OLD_COMBINED: ${{ needs.plan.outputs.combined }}
+          DEV_SHA: ${{ needs.plan.outputs.development }}
+          STAGING_REF: ${{ needs.plan.outputs.staging }}
+        run: node scripts/review-automation/controller.mjs promote
+  provision:
+    needs: [policy, plan, validate, promote]
+    if: always() && needs.policy.result == 'success' && github.ref == 'refs/heads/main' && vars.SKILLOR_REVIEW_AUTOMATION_ENABLED == 'true' && vars.SKILLOR_CODESPACES_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: skillor-preview-lifecycle
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CODESPACES_TOKEN: ${{ secrets.SKILLOR_CODESPACES_TOKEN }}
+          SKILLOR_CODESPACES_ISOLATED: ${{ vars.SKILLOR_CODESPACES_ISOLATED }}
+          SKILLOR_MAX_MANAGED_CODESPACES: ${{ vars.SKILLOR_MAX_MANAGED_CODESPACES }}
+        run: node scripts/review-automation/controller.mjs provision
