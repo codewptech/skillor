@@ -48,8 +48,10 @@ async function sourceFor(p,rev){
   const n=p.id.slice(3), featureRef="refs/skillor-clean/feature-"+n;
   await git("fetch","--no-tags","--no-write-fetch-head",remote,"refs/heads/review/feature-"+n+":"+featureRef);
   const actual=(await git("rev-parse",featureRef)).trim();
-  if(actual!==p.source || p.combinedBase!==rev)throw Error("Distinct source/base pin mismatch");
-  await git("merge-base","--is-ancestor",rev,actual);
+  if(actual!==p.source)throw Error("Distinct source pin mismatch");
+  // The registry commit cannot name its own SHA. Verify application equivalence against a separate immutable base.
+  await git("diff","--quiet",p.combinedBase,rev,"--",".",":(exclude).devcontainer/**");
+  await git("merge-base","--is-ancestor",p.combinedBase,actual);
   await git("merge-base","--is-ancestor",p.implementation,actual);
   return actual;
 }
