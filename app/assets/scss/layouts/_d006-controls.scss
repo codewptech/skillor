@@ -1,0 +1,67 @@
+// SK-ADR-006: selective visual baseline; shared controls, not page-specific themes.
+// Preserve the existing hero proportions, discovery cards, icons, grids and tokens.
+.skip-navigation { position: relative; min-width: 0; width: 100%; }
+.skip-navigation .skip-link:not(:focus) {
+  position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); padding: 0; white-space: nowrap;
+}
+.skip-navigation:focus-within { padding: var(--sk-space-2) var(--sk-layout-gutter-mobile); }
+.skip-navigation .skip-link:focus {
+  position: static; display: inline-flex; align-items: center;
+  min-height: var(--sk-control-min-standard); max-width: 100%;
+  padding: var(--sk-space-2) var(--sk-space-3);
+  background: var(--sk-surface-selected); color: var(--sk-action);
+  font-size: .875rem; line-height: 1.45; border-radius: var(--sk-radius-md);
+  font-weight: 600; text-decoration: none; white-space: normal;
+}
+main[tabindex="-1"] { scroll-margin-top: 0; }
+.button {
+  min-height: var(--sk-control-min-standard); padding: .625rem .875rem;
+  gap: var(--sk-space-2); border-radius: var(--sk-radius-md);
+  font-size: .9375rem; font-weight: 600; line-height: 1.35; max-width: 100%;
+  white-space: normal; text-align: center;
+}
+.button-secondary { background: var(--sk-surface-selected); border-color: transparent; }
+.button-secondary:hover { background: color-mix(in srgb, var(--sk-action) 12%, var(--sk-canvas)); }
+.button-neutral { border-color: transparent; }
+.hero-copy .button { min-height: 3rem; }
+.icon-button { padding: var(--sk-space-2); border-radius: var(--sk-radius-md); }
+.text-action { gap: var(--sk-space-2); max-width: 100%; }
+.header-search, .search-field {
+  background: var(--sk-surface-cool); border: 1px solid transparent;
+  border-radius: var(--sk-radius-md); box-shadow: inset 0 0 0 1px var(--sk-control-boundary);
+}
+.header-search:focus-within, .search-field:focus-within {
+  outline: 2px solid var(--sk-focus); outline-offset: 2px;
+}
+.header-search input:focus-visible, .search-field .field:focus-visible { outline: none; }
+.header-search .icon-button { min-height: var(--sk-control-min-standard); }
+.field { border-radius: var(--sk-radius-md); background: var(--sk-surface-cool); }
+.search-field .field { background: transparent; }
+.nav-pair>a.nav-active { box-shadow: none; }
+.nav-dropdown { box-shadow: 0 6px 20px color-mix(in srgb,var(--sk-heading) 8%,transparent); }
+.pagination .button { background: transparent; color: var(--sk-action); }
+.pagination .button:hover { background: var(--sk-surface-selected); }
+.breadcrumbs ol { gap: var(--sk-space-2); }
+.lesson-panels { flex-wrap: wrap; }
+.lesson-panels button { border-radius: var(--sk-radius-md) var(--sk-radius-md) 0 0; }
+.lesson-panels button:hover { background: var(--sk-surface-cool); }
+.view-tabs a { border-radius: var(--sk-radius-md) var(--sk-radius-md) 0 0; }
+.view-tabs a:hover { background: var(--sk-surface-cool); }
+.home-collection { border-top: 1px solid var(--sk-border); padding-top: var(--sk-space-6); }
+.home-section-lead { color: var(--sk-text-muted); font-size: .875rem; line-height: 1.6; margin-top: var(--sk-space-2); }
+.home-collection-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); }
+.home-empty { color: var(--sk-text-muted); font-size: .875rem; }
+.guidance-band { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sk-space-4); background: var(--sk-surface-cool); padding: var(--sk-space-6); border-radius: var(--sk-radius-lg); }
+@media (min-width: 768px) {
+  .skip-navigation:focus-within { max-width: var(--sk-container-standard); margin-inline: auto; padding-inline: var(--sk-layout-gutter-desktop); }
+  .home-collection-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); }
+}
+@media (max-width: 767px) {
+  .hero-layout { gap: var(--sk-space-6); }
+  .hero-copy h1 { margin-block: var(--sk-space-4); }
+  .hero-copy .action-row { margin-top: var(--sk-space-6); gap: var(--sk-space-3); }
+  .learning-illustration { margin-block-start: var(--sk-space-2); }
+  .home-collection-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .button, .icon-button { transition: none; } }
