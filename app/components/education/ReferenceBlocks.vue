@@ -1,0 +1,2 @@
+<script setup lang="ts">import type {ReferenceBlock} from "../../../shared/reference-view";defineProps<{blocks:readonly ReferenceBlock[]}>();</script>
+<template><template v-for="block in blocks" :key="block.id"><h2 :id="block.id">{{block.title}}</h2><p v-for="(paragraph,index) in block.paragraphs" :key="index">{{paragraph}}</p><ul v-if="block.items?.length"><li v-for="item in block.items" :key="item">{{item}}</li></ul></template></template>
