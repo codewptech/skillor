@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "applicationBase": "f3c02958de8db40581ae9c7da31497f9d426fc86",
+  "profiles": [
+    {
+      "id": "combined",
+      "port": 3000,
+      "title": "Combined",
+      "active": true
+    },
+    {
+      "id": "pr-18",
+      "port": 3001,
+      "title": "Accessible starter",
+      "implementation": "05bd8fde43f40e9e216ba5c11004c441ff7723c4",
+      "revision": "01c275065fe7931c1f9eb98ed24cae4d4982fd2c",
+      "ref": "review/feature-18",
+      "active": true
+    },
+    {
+      "id": "pr-6",
+      "port": 3002,
+      "title": "Colour and layout",
+      "implementation": "159f23dff49a5962503c43746300a3928c6b66ce",
+      "revision": "3585a7462e4eaaee733251fff42e16f42f955002",
+      "ref": "review/feature-6",
+      "active": true
+    },
+    {
+      "id": "pr-12",
+      "port": 3003,
+      "title": "Typography",
+      "implementation": "2147c8809731d304ae0c65892777723483681527",
+      "revision": "b0a0413b24ebb6ae1fcf00d3cdf8dbf15b904a3a",
+      "ref": "review/feature-12",
+      "active": true
+    },
+    {
+      "id": "pr-23",
+      "port": 3004,
+      "title": "Public website shell",
+      "implementation": "67671ce7cffbe60beffc6474817f404e9eb898f8",
+      "revision": "cfca83d2ae109de170a9c8922ae1353649de3ebe",
+      "ref": "review/feature-23",
+      "active": true
+    },
+    {
+      "id": "pr-24",
+      "port": 3005,
+      "title": "Educational discovery and reading",
+      "implementation": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "revision": "ff0f9eaa039b3b4081d7da4ff40fe02c670a4c54",
+      "ref": "review/feature-24",
+      "active": true
+    },
+    {
+      "id": "pr-25",
+      "port": 3006,
+      "title": "Content identity and access",
+      "implementation": "27336457b54eaab0120e0c5e2b2ca485e5c28e4a",
+      "revision": "8278f87bc76726737554002c01bc37fe9e0efe3e",
+      "ref": "review/feature-25",
+      "active": true
+    }
+  ]
+}

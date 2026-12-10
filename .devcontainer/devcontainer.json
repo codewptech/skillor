@@ -1,0 +1,48 @@
+{
+  "name": "Skillor owner review — fresh",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+  "forwardPorts": [
+    3000,
+    3001,
+    3002,
+    3003,
+    3004,
+    3005,
+    3006
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "Combined",
+      "onAutoForward": "silent"
+    },
+    "3001": {
+      "label": "Accessible starter",
+      "onAutoForward": "silent"
+    },
+    "3002": {
+      "label": "Colour and layout",
+      "onAutoForward": "silent"
+    },
+    "3003": {
+      "label": "Typography",
+      "onAutoForward": "silent"
+    },
+    "3004": {
+      "label": "Public website shell",
+      "onAutoForward": "silent"
+    },
+    "3005": {
+      "label": "Educational discovery and reading",
+      "onAutoForward": "silent"
+    },
+    "3006": {
+      "label": "Content identity and access",
+      "onAutoForward": "silent"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
+  "postStartCommand": "bash .devcontainer/owner-review/start.sh",
+  "postAttachCommand": "bash .devcontainer/owner-review/start.sh"
+}
