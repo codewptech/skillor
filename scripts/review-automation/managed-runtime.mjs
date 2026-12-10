@@ -22,7 +22,7 @@ async function build(sha){
   if((await readFile(join(dest,"READY"),"utf8").catch(()=>"")).trim()===sha&&await stat(join(dest,".output/server/index.mjs")).then(x=>x.isFile(),()=>false))return dest;
   const fs=await statfs(cache);if(fs.bavail*fs.bsize<2*1024**3)throw Error("Insufficient storage");
   const tmp=await mkdtemp(join(cache,"build-"));
-  try{await git("archive","--format=tar","-o",join(tmp,"source.tar"),sha);await execute("tar",["-xf","source.tar"],tmp);await rm(join(tmp,"source.tar"));await execute("npm",["ci","--no-audit","--no-fund"],tmp);await execute("npm",["exec","--no","--","prisma","generate"],tmp);await execute("npm",["run","typecheck"],tmp);await execute("npm",["run","build"],tmp);await stat(join(tmp,".output/server/index.mjs"));await writeFile(join(tmp,"READY"),sha+"\n");await rm(dest,{recursive:true,force:true});await rename(tmp,dest);return dest}finally{await rm(tmp,{recursive:true,force:true})}
+  try{await git("archive","--format=tar","-o",join(tmp,"source.tar"),sha);await execute("tar",["-xf","source.tar"],tmp);await rm(join(tmp,"source.tar"));await execute("npm",["ci","--no-audit","--no-fund"],tmp);await execute("npm",["exec","--no","--","prisma","generate"],tmp);await execute("npm",["run","typecheck"],tmp);await execute("npm",["run","build"],tmp);await stat(join(tmp,".output/server/index.mjs"));await mkdir(dest,{recursive:true,mode:0o700});await rm(join(dest,".output"),{recursive:true,force:true});await rename(join(tmp,".output"),join(dest,".output"));await writeFile(join(dest,"READY"),sha+"\n");return dest}finally{await rm(tmp,{recursive:true,force:true})}
 }
 async function tick(){
   if(stopping)return;
@@ -31,7 +31,7 @@ async function tick(){
     if(current&&sha!==current)await git("merge-base","--is-ancestor",current,sha);
     const meta=JSON.parse(await git("show",sha+":.review/managed.json"));
     if(meta.schema!==1||meta.ref!==ref||!/^[a-f0-9]{40}$/.test(meta.head))throw Error("Invalid managed manifest");
-    if(sha!==current&&sha!==failed){const path=await build(sha);const profile={id:"combined",revision:sha,implementation:meta.head};await gate.configure({profile,path});current=sha;failed=undefined}
+    if(sha!==current&&sha!==failed){let path;try{path=await build(sha)}catch(e){failed=sha;throw e}const profile={id:"combined",revision:sha,implementation:meta.head};await gate.configure({profile,path});current=sha;failed=undefined}
   }catch(e){console.error(e.message)}
   if(!stopping)timer=setTimeout(tick,120000)
 }

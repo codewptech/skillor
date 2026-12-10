@@ -77,8 +77,14 @@ async function provision(){
  const combined=fetchRef(cfg.combinedRef),app=manifest(combined).applicationBase;
  const [branches,prs,spaces]=await Promise.all([pages(rp+"/branches"),pages(rp+"/pulls?state=all"),pages(rp+"/codespaces","codespaces",true)]);
  const desired=desiredBranches(branches,prs,cfg.activationBaseline,cfg.baselineRecordedAt),wanted=new Set(desired.map(x=>x.ref)),managed=spaces.filter(s=>managedRef(s.git_status?.ref)&&candidateSpace(s,s.git_status.ref));
- for(const s of managed){if(wanted.has(s.git_status.ref))continue;if(isClean(s)&&["Available","Starting"].includes(s.state)){await api("/user/codespaces/"+s.name+"/stop",{method:"POST",owner:true});summary("Stopped retired preview "+s.name)}else if(!isClean(s))summary("Preserved dirty or unknown-state preview "+s.name)}
- let occupied=managed.filter(s=>wanted.has(s.git_status.ref)).length,blocked=0;const registry=[];
+ const ledgerTag="<!-- skillor-review-auto:ownership -->";
+ const ledgerComment=(await pages(rp+"/issues/"+cfg.issue+"/comments")).find(c=>c.user?.login==="github-actions[bot]"&&c.body?.startsWith(ledgerTag));
+ const ledger=ledgerComment?JSON.parse(ledgerComment.body.slice(ledgerTag.length).trim()):{};
+ if(!ledger||typeof ledger!=="object"||Array.isArray(ledger))throw Error("Invalid managed ownership ledger");
+ const owned=s=>ledger[s.name]?.id===s.id&&ledger[s.name]?.ref===s.git_status?.ref;
+ for(const s of managed)if(!owned(s))summary("Unregistered Codespace preserved: "+s.name);
+ for(const s of managed){if(wanted.has(s.git_status.ref))continue;if(owned(s)&&isClean(s)&&["Available","Starting"].includes(s.state)){await api("/user/codespaces/"+s.name+"/stop",{method:"POST",owner:true});summary("Stopped retired preview "+s.name)}else if(!isClean(s))summary("Preserved dirty or unknown-state preview "+s.name)}
+ let occupied=managed.filter(s=>wanted.has(s.git_status.ref)||!["Shutdown","Archived","Deleted"].includes(s.state)).length,blocked=0;const registry=[];
  for(const d of desired){
   try{
    if(fetchRef(d.branch)!==d.head)throw Error("Source moved");
@@ -93,14 +99,17 @@ async function provision(){
     });
     revision=commit(t,[prior?fetchRef(d.ref):app,app,d.head],"review: managed source "+d.head);push([{ref:d.ref,sha:revision}])
    }
-   let space=managed.find(s=>candidateSpace(s,d.ref));
+   let space=managed.find(s=>candidateSpace(s,d.ref)&&owned(s));
+   if(!space&&managed.some(s=>candidateSpace(s,d.ref)))throw Error("Existing unmanaged Codespace on generated ref; no duplicate or automatic stop");
    if(!space){
     if(occupied>=cap){summary("Queued "+d.branch+" (capacity)");continue}
     if(spaces.some(s=>!s.git_status?.ref&&!["Shutdown","Archived","Deleted"].includes(s.state))){summary("Queued "+d.branch+" (unresolved provider allocation)");continue}
     const machines=await api(rp+"/codespaces/machines?ref="+encodeURIComponent(d.ref),{owner:true});
     const machine=machines.machines?.filter(m=>m.cpus===2).sort((a,b)=>a.memory_in_bytes-b.memory_in_bytes)[0];if(!machine?.name)throw Error("No two-core machine available");
     space=await api(rp+"/codespaces",{method:"POST",owner:true,body:{ref:d.ref,machine:machine.name,devcontainer_path:".devcontainer/devcontainer.json",idle_timeout_minutes:cfg.vmIdleMinutes}});
-    occupied++;managed.push(space)
+    occupied++;managed.push(space);
+    if(!Number.isSafeInteger(space.id)||typeof space.name!=="string"||!/^[a-z0-9-]+$/.test(space.name))throw Error("Provider returned incomplete ownership metadata; manual verification required");
+    ledger[space.name]={id:space.id,ref:d.ref};await post(cfg.issue,"ownership",JSON.stringify(ledger));
    }
    const url=links(space),body="Private review for "+d.branch+" — source "+d.head+", composed revision "+revision+".\n\n[Open website]("+url.website+") · [Open or resume Codespace]("+url.editor+")\n\nLink is not a readiness assertion. A stopped VM must be resumed in GitHub; the specific application worker sleeps after five minutes idle.";
    for(const n of d.prs)await post(n,"specific",body);registry.push(body)

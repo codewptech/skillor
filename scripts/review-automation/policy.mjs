@@ -9,13 +9,13 @@ export function desiredBranches(branches,prs,baseline,activatedAt){
   for(const b of branches){
     if(!eligibleBranch(b.name)||!validSha(b.commit?.sha))continue;
     const related=prs.filter(p=>p.head?.repo?.full_name===repo&&p.head?.ref===b.name&&p.base?.repo?.full_name===repo&&["development","main"].includes(p.base.ref));
-    const open=related.filter(p=>p.state==="open"&&p.head.sha===b.commit.sha);
+    const open=related.filter(p=>p.state==="open");
     // Do not backfill old work unless a new PR has opened since activation.
     const newlyOpened=open.some(p=>Date.parse(p.created_at)>=Date.parse(activatedAt));
     if(existing.has(b.name)&&!newlyOpened)continue;
     // Once a branch has had a PR, a closed-only branch is retired.
     if(related.length&&!open.length)continue;
-    result.push({branch:b.name,head:b.commit.sha,ref:previewRef(b.name),prs:open.map(p=>p.number)});
+    result.push({branch:b.name,head:b.commit.sha,ref:previewRef(b.name),prs:open.filter(p=>p.head.sha===b.commit.sha).map(p=>p.number)});
   }
   return result.sort((a,b)=>a.branch.localeCompare(b.branch));
 }
