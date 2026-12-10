@@ -236,5 +236,16 @@
       "source": "5c8a3f2c0e16358cd37273904ddbfb65536054fa",
       "blob": "e54d601ea920b682d7b655f6850fe8cc2c4875db"
     }
-  ]
+  ],
+  "uiRewrite": {
+    "issue": 31,
+    "priorApplicationBase": "f3c02958de8db40581ae9c7da31497f9d426fc86",
+    "scope": "New public shell, homepage, discovery, reading, footer, errors and centralized visual foundation; original product files retained as provenance, superseded UI files explicitly listed in Git diff.",
+    "decisions": [
+      "Compact editorial design rather than previous oversized reference panels",
+      "Existing approved palette and typography; no new logo or dependencies",
+      "Preserve reference fixtures, identity, route and backend contracts",
+      "No production change"
+    ]
+  }
 }
