@@ -62,9 +62,10 @@ try{
     if(width===320){await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("button",{name:"More learning links"}).click();await page.keyboard.press("Escape");await page.keyboard.press("Escape")}
     const axe=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
     assert.deepEqual(axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),[]);
-    await page.getByRole("link",{name:"Explore learning"}).click();
-    await page.getByRole("heading",{name:"Learn",exact:true}).waitFor();
-    await page.getByRole("link",{name:"Business foundations",exact:true}).click();
+    await page.getByRole("link",{name:"Explore learning",exact:true}).click();
+    await page.waitForURL("http://127.0.0.1:3000/learn");
+    await page.locator(".directory-panel .content-card").first().waitFor();
+    await page.locator(".directory-panel").getByRole("link",{name:"Business foundations",exact:true}).click();
     await page.getByRole("heading",{name:"Business foundations",exact:true}).waitFor();
     await page.getByRole("link",{name:"Practical application"}).click();
     assert.equal(new URL(page.url()).hash,"#apply");

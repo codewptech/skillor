@@ -1,22 +1,16 @@
 <script setup lang="ts">
-import Directory from "~/components/education/Directory.vue";
-import { cards, sectionNames, reviewScope } from "~/utils/reference-preview";
-const config=useRuntimeConfig().public;
-const scope=computed(()=>reviewScope(config.reviewProfile));
-const items=cards();
+import ExperienceIcon from "~/components/education/ExperienceIcon.vue";import ContentCard from "~/components/education/ContentCard.vue";
+import {cards,sectionNames,systems,reviewScope,type Section} from "~/utils/reference-preview";
+const config=useRuntimeConfig().public,scope=computed(()=>reviewScope(config.reviewProfile));
+const descriptions:Record<Section,string>={learn:"Build a foundation, one concept at a time.",articles:"Explore ideas behind business decisions.",careers:"Understand roles and professional paths.",projects:"Apply knowledge to practical problems.",webinars:"Explore educational discussions and events.",resources:"Find useful frameworks and study materials."};
+const sections=(Object.keys(sectionNames) as Section[]).map(section=>({section,label:sectionNames[section],system:systems[section],description:descriptions[section],items:cards(section)}));
+const featured=cards("learn")[0]!,article=cards("articles")[0]!,project=cards("projects")[0]!;
 </script>
-<template>
-  <section class="reference-hero">
-    <p class="reference-kicker">Practical education · Review environment</p>
-    <h1>Understand business. Build practical skills.</h1>
-    <p>Explore business concepts, professional opportunities and realistic problems across Skillor's independent learning systems.</p>
-    <div class="reference-actions"><NuxtLink class="reference-primary" to="/learn">Explore learning</NuxtLink><NuxtLink to="/articles">Read articles</NuxtLink></div>
-  </section>
-  <section v-if="config.reviewProfile!=='combined'" class="reference-focus" aria-labelledby="focus-heading">
-    <h2 id="focus-heading">{{ scope.title }} — review focus</h2><p>{{ scope.description }}.</p><NuxtLink :to="scope.target">Inspect this scope</NuxtLink>
-    <p>All current application candidates remain visible. This profile focuses on the nominated implementation rather than an isolated product fork.</p>
-  </section>
-  <section aria-labelledby="explore-heading"><h2 id="explore-heading">Explore Skillor</h2><ul class="reference-destinations"><li v-for="(label,section) in sectionNames" :key="section"><NuxtLink :to="'/'+section">{{ label }}</NuxtLink></li></ul></section>
-  <Directory title="Reference learning and discovery" state="success" :items="items" />
-  <section class="reference-focus"><h2>Review boundaries</h2><p>Search operates on isolated reference data. Live publishing, database retrieval, enrolment, sign-in, downloads and event registration are not available in this preview.</p></section>
-</template>
+<template><div class="shell-width home-page">
+<section class="home-intro"><div class="intro-copy"><p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"/> Learn with purpose</p><h1>Understand business. <span>Build practical skills.</span></h1><p class="intro-lead">Connect what you learn to the way businesses work. Explore concepts, career paths and real-world problems, at your own pace.</p><div class="action-row"><NuxtLink class="button button-primary" to="/learn">Explore learning<ExperienceIcon name="arrow" :size="18"/></NuxtLink><NuxtLink class="button button-quiet" to="/articles">Read articles<ExperienceIcon name="arrow" :size="17"/></NuxtLink></div></div>
+<div class="intro-visual" aria-label="A practical learning approach"><div class="intro-visual-top"><span>THE LEARNING JOURNEY</span><ExperienceIcon name="courses" :size="23"/></div><div class="journey-step"><span class="journey-number">01</span><div><strong>Understand</strong><small>Make sense of core concepts</small></div></div><div class="journey-step"><span class="journey-number">02</span><div><strong>Explore</strong><small>Compare real-world perspectives</small></div></div><div class="journey-step"><span class="journey-number">03</span><div><strong>Apply</strong><small>Make informed decisions</small></div></div><div class="journey-end"><ExperienceIcon name="check" :size="18"/> Knowledge into practice</div></div></section>
+<section v-if="config.reviewProfile!=='combined'" class="scope-note" aria-label="Review focus"><div><strong>{{scope.title}}</strong><p>{{scope.description}}</p></div><NuxtLink class="text-action" :to="scope.target">Inspect this scope<ExperienceIcon name="arrow" :size="17"/></NuxtLink></section>
+<section class="explore-section" aria-labelledby="explore-heading"><div class="section-heading"><div><p class="eyebrow">Find your direction</p><h2 id="explore-heading" class="section-title">Explore Skillor</h2></div><p>Six ways to learn, each with its own purpose.</p></div><ul class="explore-grid"><li v-for="item in sections" :key="item.section" :data-system="item.system"><NuxtLink :to="'/'+item.section" class="explore-link"><span class="system-icon"><ExperienceIcon :name="item.system" :size="23"/></span><span class="explore-copy"><strong>{{item.label}}</strong><span>{{item.description}}</span></span><ExperienceIcon class="explore-arrow" name="chevron" :size="18"/></NuxtLink></li></ul></section>
+<section class="start-section" aria-labelledby="start-heading"><div class="section-heading"><div><p class="eyebrow">Start somewhere meaningful</p><h2 id="start-heading" class="section-title">From ideas to application</h2></div><NuxtLink class="text-action" to="/search">Browse all content<ExperienceIcon name="arrow" :size="17"/></NuxtLink></div><div class="editorial-grid"><article class="featured-course" data-system="courses"><div class="featured-course-top"><span class="system-icon"><ExperienceIcon name="courses" :size="23"/></span><span>Featured learning</span></div><h3><NuxtLink :to="featured.to">{{featured.title}}</NuxtLink></h3><p>{{featured.summary}}</p><div class="featured-course-bottom"><span>Learn the fundamentals</span><NuxtLink class="featured-link" :to="featured.to" aria-label="Explore Business foundations"><ExperienceIcon name="arrow" :size="21"/></NuxtLink></div></article><div class="editorial-list"><ContentCard :item="article"/><ContentCard :item="project"/></div></div></section>
+<section class="reference-libraries" aria-labelledby="libraries-heading"><div class="section-heading"><div><p class="eyebrow">Keep exploring</p><h2 id="libraries-heading" class="section-title">Across our learning systems</h2></div></div><div class="library-grid"><section v-for="item in sections" :key="item.section" class="library-section" :data-system="item.system"><div class="library-heading"><h3>{{item.label}}</h3><NuxtLink :to="'/'+item.section" class="text-action" :aria-label="'View all '+item.label">View all<ExperienceIcon name="arrow" :size="15"/></NuxtLink></div><ul><li v-for="entry in item.items" :key="entry.to"><NuxtLink :to="entry.to">{{entry.title}}<ExperienceIcon name="chevron" :size="15"/></NuxtLink></li></ul></section></div></section>
+<p class="preview-disclaimer">Development Reference Content only. Live sign-in, publishing, enrolment, downloads and event registration are not connected.</p></div></template>

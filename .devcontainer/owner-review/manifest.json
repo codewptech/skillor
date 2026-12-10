@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "applicationBase": "f3c02958de8db40581ae9c7da31497f9d426fc86",
+  "applicationBase": "02c1da308604c3f4438bb5915051e58319429c1d",
   "profiles": [
     {
       "id": "combined",
@@ -13,7 +13,7 @@
       "port": 3001,
       "title": "Accessible starter",
       "implementation": "05bd8fde43f40e9e216ba5c11004c441ff7723c4",
-      "revision": "01c275065fe7931c1f9eb98ed24cae4d4982fd2c",
+      "revision": "9a2ca8cf77e861002a3d36a799fee7ee8b5e3825",
       "ref": "review/feature-18",
       "active": true
     },
@@ -22,7 +22,7 @@
       "port": 3002,
       "title": "Colour and layout",
       "implementation": "159f23dff49a5962503c43746300a3928c6b66ce",
-      "revision": "3585a7462e4eaaee733251fff42e16f42f955002",
+      "revision": "a9046f02d29d8f0bc1160ad35f628e94d63152fb",
       "ref": "review/feature-6",
       "active": true
     },
@@ -31,7 +31,7 @@
       "port": 3003,
       "title": "Typography",
       "implementation": "2147c8809731d304ae0c65892777723483681527",
-      "revision": "b0a0413b24ebb6ae1fcf00d3cdf8dbf15b904a3a",
+      "revision": "ca070912ca3492be8541c4a118e823a1870f23d6",
       "ref": "review/feature-12",
       "active": true
     },
@@ -40,7 +40,7 @@
       "port": 3004,
       "title": "Public website shell",
       "implementation": "67671ce7cffbe60beffc6474817f404e9eb898f8",
-      "revision": "cfca83d2ae109de170a9c8922ae1353649de3ebe",
+      "revision": "f0d12fc48bf0d98f25f9a92dba49174e19af2b03",
       "ref": "review/feature-23",
       "active": true
     },
@@ -49,7 +49,7 @@
       "port": 3005,
       "title": "Educational discovery and reading",
       "implementation": "827ba577bcaec6a110ac7189f165ac860ce65295",
-      "revision": "ff0f9eaa039b3b4081d7da4ff40fe02c670a4c54",
+      "revision": "d9354dc2140c6d2d72a6fa8b4c437195d7b596f5",
       "ref": "review/feature-24",
       "active": true
     },
@@ -58,7 +58,7 @@
       "port": 3006,
       "title": "Content identity and access",
       "implementation": "27336457b54eaab0120e0c5e2b2ca485e5c28e4a",
-      "revision": "8278f87bc76726737554002c01bc37fe9e0efe3e",
+      "revision": "312016752e5471c826239fbb9c95e1a61666418d",
       "ref": "review/feature-25",
       "active": true
     }
