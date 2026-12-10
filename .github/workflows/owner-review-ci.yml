@@ -34,11 +34,12 @@ jobs:
       - name: Source and domain regression checks
         run: |
           bash -n .devcontainer/owner-review/start.sh
+          node --check .devcontainer/owner-review/lazy-preview.mjs
           node --check .devcontainer/owner-review/supervisor.mjs
           node --test .devcontainer/owner-review/policy.test.mjs .devcontainer/owner-review/reference.test.mjs tests/content-domain.test.mjs tests/education-directory-state.test.mjs tests/user-sync-queue.test.mjs
       - name: Install browser test dependencies
         run: |
           npm ci --no-audit --no-fund
           npm exec --no -- playwright install --with-deps chromium
-      - name: Actual locked build, seven runtimes, browser and shutdown
+      - name: Actual build, cold boot, idle shutdown, re-wake and browser checks
         run: node .devcontainer/owner-review/verify.mjs

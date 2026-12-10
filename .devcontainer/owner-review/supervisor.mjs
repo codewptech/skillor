@@ -4,6 +4,7 @@ import {join} from "node:path";
 import {homedir} from "node:os";
 import {randomBytes} from "node:crypto";
 import {validateManifest,validateProfile,isSha,ports} from "./policy.mjs";
+import {LazyPreview} from "./lazy-preview.mjs";
 const ci=process.argv.includes("--ci");
 if(ci?process.env.GITHUB_ACTIONS!=="true"||process.env.GITHUB_REF!=="refs/heads/review/combined":process.env.CODESPACES!=="true")throw Error("Review environment only");
 const root=await realpath(process.cwd()),home=await realpath(homedir()),cache=join(home,".cache/skillor-owner-preview"),artifacts=join(cache,"artifacts");
@@ -14,7 +15,8 @@ await mkdir(artifacts,{recursive:true,mode:0o700});
 if(await realpath(artifacts)!==artifacts||(await lstat(artifacts)).uid!==process.getuid())throw Error("Unsafe artifact cache");
 const remote="https://github.com/codewptech/skillor.git",prefix="refs/skillor-owner-preview/";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const children=new Set(),running=new Map(),failures=new Map();
+const children=new Set(),running=new Map(),failures=new Map(),lazy=new Map();
+let reporting=false;
 let closing=false,timer,desired=null,revision=null,errors={},syncError=null;
 const env={HOME:home,PATH:process.env.PATH,NUXT_TELEMETRY_DISABLED:"1",GIT_CONFIG_GLOBAL:"/dev/null",GIT_CONFIG_NOSYSTEM:"1",GIT_TERMINAL_PROMPT:"0",npm_config_userconfig:"/dev/null",npm_config_cache:join(cache,"npm"),NUXT_AUTH0_DOMAIN:"issuer.example.invalid",NUXT_AUTH0_CLIENT_ID:"reference-review",NUXT_AUTH0_CLIENT_SECRET:"not-live",NUXT_AUTH0_SESSION_SECRET:randomBytes(32).toString("hex"),NUXT_AUTH0_APP_BASE_URL:"http://127.0.0.1:3000",DATABASE_URL:"postgresql://review:review@127.0.0.1:1/review",DIRECT_URL:"postgresql://review:review@127.0.0.1:1/review"};
 const buildEnv={...env};for(const k of ["HTTP_PROXY","HTTPS_PROXY","NO_PROXY","http_proxy","https_proxy","no_proxy","NODE_EXTRA_CA_CERTS","SSL_CERT_FILE"])if(process.env[k])buildEnv[k]=process.env[k];
@@ -59,7 +61,8 @@ async function snapshot(){
     }
     slots.push(p);
   }
-  return {revision:next,base:m.applicationBase,slots};
+  if(!Number.isInteger(m.featureIdleMs)||m.featureIdleMs<60000||m.featureIdleMs>1800000)throw Error("Invalid feature idle time");
+  return {revision:next,base:m.applicationBase,slots,idleMs:ci?3000:m.featureIdleMs};
 }
 async function build(base){
   const path=join(artifacts,base);
@@ -106,22 +109,40 @@ async function launch(profile,path,port=profile.port){
 }
 const url=port=>/^[a-z0-9-]+$/i.test(process.env.CODESPACE_NAME||"")&&/^[a-z0-9.-]+$/i.test(process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN||"")?"https://"+process.env.CODESPACE_NAME+"-"+port+"."+process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:null;
 async function report(){
-  const slots=[];
-  for(const p of desired?.slots||[]){
-    const r=running.get(p.id),ready=await healthy(r);
-    slots.push({id:p.id,title:p.title,port:p.port,expectedRevision:p.revision,expectedImplementation:p.implementation,servingRevision:ready?r.profile.revision:null,servingImplementation:ready?r.profile.implementation:null,state:!p.active?"retired":ready?(r.profile.revision===p.revision&&!errors[p.id]?"ready-local":"previous-working"):errors[p.id]?"failed":"preparing",error:errors[p.id]||null,url:ready?url(p.port):null,privacy:"Codespaces forwarding must be verified in Ports"});
-  }
-  await writeFile(join(cache,"status.next"),JSON.stringify({checkedAt:new Date().toISOString(),revision,applicationBase:desired?.base||null,syncError,slots},null,2)+"\n",{mode:0o600});await rename(join(cache,"status.next"),join(cache,"status.json"));
+  if(reporting)return;
+  reporting=true;
+  try{
+    const slots=[];
+    for(const p of desired?.slots||[]){
+      const r=running.get(p.id),gate=lazy.get(p.id);
+      let status;
+      if(p.id==="combined"){
+        const ready=await healthy(r);
+        status={state:!p.active?"retired":ready?(r.profile.revision===p.revision&&!errors[p.id]?"ready-local":"previous-working"):errors[p.id]?"failed":"preparing",servingRevision:ready?r.profile.revision:null,servingImplementation:ready?r.profile.implementation:null,runtimePid:ready?r.proc.pid:null,error:errors[p.id]||null};
+      }else status=!p.active?{state:"retired",runtimePid:null}:gate?gate.status():{state:errors[p.id]?"failed":"preparing",runtimePid:null,error:errors[p.id]||null};
+      slots.push({id:p.id,title:p.title,port:p.port,expectedRevision:p.revision,expectedImplementation:p.implementation,mode:p.id==="combined"?"always-running":"on-demand",idleMs:p.id==="combined"?null:desired.idleMs,...status,url:p.active&&(gate||status.state==="ready-local")?url(p.port):null,privacy:"Codespaces forwarding must be verified in Ports"});
+    }
+    await writeFile(join(cache,"status.next"),JSON.stringify({checkedAt:new Date().toISOString(),revision,applicationBase:desired?.base||null,syncError,slots},null,2)+"\n",{mode:0o600});await rename(join(cache,"status.next"),join(cache,"status.json"));
+  }finally{reporting=false}
 }
 async function reconcile(){
   try{
     const next=await snapshot();if(revision&&revision!==next.revision)await git("merge-base","--is-ancestor",revision,next.revision);
     if(revision!==next.revision)failures.clear();desired=next;revision=next.revision;errors={};syncError=null;
     for(const [id,r] of running)if(!next.slots.some(p=>p.id===id&&p.active)){await stop(r.proc);running.delete(id)}
+    for(const [id,g] of lazy)if(!next.slots.some(p=>p.id===id&&p.active)){await g.close();lazy.delete(id)}
     await report();
     const path=next.slots.some(p=>p.active)?await build(next.base):null;
     for(const profile of next.slots.filter(p=>p.active)){
       if(closing)return;
+      if(profile.id!=="combined"){
+        try{
+          let gate=lazy.get(profile.id);
+          if(!gate){gate=new LazyPreview({port:profile.port,workerPort:profile.port+200,idleMs:next.idleMs,launch,stop,healthy});await gate.listen();lazy.set(profile.id,gate)}
+          gate.idleMs=next.idleMs;await gate.configure({profile,path});
+        }catch(e){errors[profile.id]=e.message;console.error(profile.id,e.message)}
+        await report();continue;
+      }
       const prior=running.get(profile.id);
       if(prior?.profile.revision===profile.revision&&await healthy(prior))continue;
       try{
@@ -132,12 +153,13 @@ async function reconcile(){
       }catch(e){errors[profile.id]=e.message;console.error(profile.id,e.message)}
       await report();
     }
-    const keep=new Set([...running.values()].map(r=>r.path));if(path)keep.add(path);
+    const keep=new Set([...running.values()].map(r=>r.path));for(const g of lazy.values()){if(g.runtime)keep.add(g.runtime.path);if(g.target)keep.add(g.target.path)}if(path)keep.add(path);
     for(const name of await readdir(artifacts))if(isSha(name)&&!keep.has(join(artifacts,name)))await rm(join(artifacts,name),{recursive:true,force:true});
   }catch(e){syncError=e.message;console.error(e.message);await report()}
 }
 async function tick(){if(closing)return;await reconcile();if(!closing)timer=setTimeout(tick,120000)}
+const statusTimer=setInterval(()=>{if(!closing)void report().catch(e=>console.error("status",e.message))},1000);statusTimer.unref();
 let stopping=false;
-async function shutdown(){if(stopping)return;stopping=true;closing=true;clearTimeout(timer);await Promise.allSettled([...children].map(stop));process.exit(0)}
+async function shutdown(){if(stopping)return;stopping=true;closing=true;clearTimeout(timer);clearInterval(statusTimer);await Promise.allSettled([...lazy.values()].map(g=>g.close()));await Promise.allSettled([...children].map(stop));process.exit(0)}
 process.on("SIGTERM",shutdown);process.on("SIGINT",shutdown);
 await tick();
