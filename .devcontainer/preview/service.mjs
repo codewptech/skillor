@@ -4,12 +4,22 @@ import {join} from "node:path";
 import {homedir} from "node:os";
 import {randomBytes} from "node:crypto";
 import {validate,isSha} from "./policy.mjs";
+import {retireLegacy} from "./legacy.mjs";
 
 const branch=process.argv[2];
 if(process.env.CODESPACES!=="true" || !["review/rebuild-clean","review/combined"].includes(branch)) throw Error("Review Codespace only");
 const root=process.cwd(), cache=join(homedir(),".cache/skillor-review-clean"), artifacts=join(cache,"artifacts");
 if(await stat(join(root,".env")).then(()=>true,()=>false)) throw Error("Refusing .env");
 await mkdir(artifacts,{recursive:true,mode:0o700});
+const startupStatus=async (state,error=null)=>{
+  await writeFile(join(cache,"status.next"),JSON.stringify({checkedAt:new Date().toISOString(),state,error,profiles:[]},null,2)+"\n",{mode:0o600});
+  await rename(join(cache,"status.next"),join(cache,"status.json"));
+};
+await startupStatus("cleaning-legacy");
+try { await retireLegacy(root,homedir()); }
+catch(e) { await startupStatus("blocked",e.message); throw e; }
+await startupStatus("preparing");
+
 const remote="https://github.com/codewptech/skillor.git";
 const ref="refs/skillor-clean/"+branch.replace("/","-");
 const children=new Set(), live=new Map(), failed=new Map();
