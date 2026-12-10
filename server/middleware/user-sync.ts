@@ -1,10 +1,4 @@
-import { syncUser } from "../services/user-sync.service";
-import { enqueueUserSync } from "../utils/user-sync-queue";
-import {
-  isUserSyncRequired,
-  markUserSynced,
-  invalidateUserSyncCache,
-} from "../utils/user-sync-cache";
+import { requestUserSync } from "../utils/user-sync-queue";
 
 export default defineEventHandler(async (event) => {
   const path = getRequestURL(event).pathname;
@@ -41,22 +35,5 @@ export default defineEventHandler(async (event) => {
     picture: auth0User.picture,
   };
 
-  if (!isUserSyncRequired(user.sub)) {
-    return;
-  }
-
-  try {
-    await syncUser(user);
-
-    markUserSynced(user.sub);
-  } catch (error) {
-    invalidateUserSyncCache(user.sub);
-
-    enqueueUserSync(user);
-
-    console.error("[USER_SYNC] Synchronization failed", {
-      auth0Id: user.sub,
-      error,
-    });
-  }
+  await requestUserSync(user);
 });

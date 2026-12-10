@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "base": "9069bfda17030d99102c51ae351eee29a4a3142b",
+  "candidates": {
+    "tokens": "159f23dff49a5962503c43746300a3928c6b66ce",
+    "fonts": "2147c8809731d304ae0c65892777723483681527",
+    "sync": "17fd4bca8f28d94076c961f8063144adc49bfa6b",
+    "auth": "5930f55cb7cbe45b83f7d38f3f99c8c1277d32bd",
+    "errors": "5446a1f1f977463e540a7e469459e8e1b534e17d",
+    "shell": "67671ce7cffbe60beffc6474817f404e9eb898f8",
+    "edu": "827ba577bcaec6a110ac7189f165ac860ce65295",
+    "domain": "27336457b54eaab0120e0c5e2b2ca485e5c28e4a",
+    "lock": "59ab049684710f17552143c87123ce45f41ade1c",
+    "fontRegistration": "5c8a3f2c0e16358cd37273904ddbfb65536054fa"
+  },
+  "scope": "Fresh private review composition. Selected exact product blobs; not merge or release approval.",
+  "excluded": "PR #27 baseline uses competing framework/lock versions. Exact #28 lock selected for review only. PR #18 accessible starter behavior preserved in fresh shell integration.",
+  "files": [
+    {
+      "path": "app/assets/scss/foundation/_colours.scss",
+      "source": "159f23dff49a5962503c43746300a3928c6b66ce",
+      "blob": "ce76e57e933b105c73643c07faf062cec4f51dee"
+    },
+    {
+      "path": "app/assets/scss/foundation/_layout.scss",
+      "source": "159f23dff49a5962503c43746300a3928c6b66ce",
+      "blob": "c3226b986886b853c2eda5832bb1f3dd6f8acefa"
+    },
+    {
+      "path": "app/assets/scss/themes/_light.scss",
+      "source": "159f23dff49a5962503c43746300a3928c6b66ce",
+      "blob": "fd3e0b4e65eca9d294f67bdf3cc009453c6e1a39"
+    },
+    {
+      "path": "app/assets/scss/foundation/_typography.scss",
+      "source": "2147c8809731d304ae0c65892777723483681527",
+      "blob": "f418d27272e49e766ef71c01d761194a0b2ed242"
+    },
+    {
+      "path": "public/fonts/inter/LICENSE.txt",
+      "source": "2147c8809731d304ae0c65892777723483681527",
+      "blob": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea"
+    },
+    {
+      "path": "public/fonts/inter/inter-variable-italic.woff2",
+      "source": "2147c8809731d304ae0c65892777723483681527",
+      "blob": "b3530f3f5269165314114a9e1c2f129e20fddcbd"
+    },
+    {
+      "path": "public/fonts/inter/inter-variable.woff2",
+      "source": "2147c8809731d304ae0c65892777723483681527",
+      "blob": "5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212"
+    },
+    {
+      "path": "public/fonts/source-serif-4/LICENSE.txt",
+      "source": "2147c8809731d304ae0c65892777723483681527",
+      "blob": "ebe298c6b488d68a43ec9b60155fb6b862a46bc1"
+    },
+    {
+      "path": "public/fonts/source-serif-4/source-serif-4-variable-italic.woff2",
+      "source": "2147c8809731d304ae0c65892777723483681527",
+      "blob": "9fcf4743dfa259398b94c430ca009ef9a98048dd"
+    },
+    {
+      "path": "public/fonts/source-serif-4/source-serif-4-variable.woff2",
+      "source": "2147c8809731d304ae0c65892777723483681527",
+      "blob": "cca344bfa7707992bf39271ee999e385c3727de2"
+    },
+    {
+      "path": "server/middleware/user-sync.ts",
+      "source": "17fd4bca8f28d94076c961f8063144adc49bfa6b",
+      "blob": "ea39a41afac04b4d3b1c706fad9d496c83ad2812"
+    },
+    {
+      "path": "server/utils/user-sync-queue.ts",
+      "source": "17fd4bca8f28d94076c961f8063144adc49bfa6b",
+      "blob": "0941a9f26fc96b9d3c9ae7e523c93e80bba84d93"
+    },
+    {
+      "path": "tests/user-sync-queue.test.mjs",
+      "source": "17fd4bca8f28d94076c961f8063144adc49bfa6b",
+      "blob": "b4bca4405e3a6d2c8229e8b95815c72d932c3f94"
+    },
+    {
+      "path": "server/plugins/auth0-startup-validation.ts",
+      "source": "5930f55cb7cbe45b83f7d38f3f99c8c1277d32bd",
+      "blob": "5135c9a1b9d2770e71c323287bdfe8c3037807ff"
+    },
+    {
+      "path": "tests/auth0-startup.test.mjs",
+      "source": "5930f55cb7cbe45b83f7d38f3f99c8c1277d32bd",
+      "blob": "ba567ef2e88ff22271dc0ec1f861f813578bf8d0"
+    },
+    {
+      "path": "tests/verify-auth0-startup.sh",
+      "source": "5930f55cb7cbe45b83f7d38f3f99c8c1277d32bd",
+      "blob": "cd1350e612b4141ffeb7949abe5794ea880e4025"
+    },
+    {
+      "path": "server/middleware/auth-interactive.ts",
+      "source": "5446a1f1f977463e540a7e469459e8e1b534e17d",
+      "blob": "91f71ea9e3a7f5a71cc917e075baaedd08e18803"
+    },
+    {
+      "path": "tests/auth-interactive.test.mjs",
+      "source": "5446a1f1f977463e540a7e469459e8e1b534e17d",
+      "blob": "647ac274c8d2913211db2fab64cff803cf7dcd80"
+    },
+    {
+      "path": "tests/fixtures/synthetic-oidc.mjs",
+      "source": "5446a1f1f977463e540a7e469459e8e1b534e17d",
+      "blob": "c3ad86939b0866f90a2f9313f5624a40a2b2562e"
+    },
+    {
+      "path": "app/components/public-shell/Brand.vue",
+      "source": "67671ce7cffbe60beffc6474817f404e9eb898f8",
+      "blob": "a9aeca73fee1d659d85c30c6ff00e4ab48b59b6f"
+    },
+    {
+      "path": "app/components/public-shell/Footer.vue",
+      "source": "67671ce7cffbe60beffc6474817f404e9eb898f8",
+      "blob": "9e88c811f54059d26489b627e1fcea2a4fc0e83b"
+    },
+    {
+      "path": "app/components/public-shell/Header.vue",
+      "source": "67671ce7cffbe60beffc6474817f404e9eb898f8",
+      "blob": "8e3557fade751a3d33cb400b1773659c6aea140e"
+    },
+    {
+      "path": "app/components/public-shell/PublicLayout.vue",
+      "source": "67671ce7cffbe60beffc6474817f404e9eb898f8",
+      "blob": "c0f4e515570a07d7f23203fa3e62316e5451f9cf"
+    },
+    {
+      "path": "app/components/public-shell/navigation.ts",
+      "source": "67671ce7cffbe60beffc6474817f404e9eb898f8",
+      "blob": "466d0d2eca26d490dc3225c9dabeacaea52698b3"
+    },
+    {
+      "path": "app/components/education/Breadcrumbs.vue",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "a063eb689298f9bec588b40f7dff86c28151621d"
+    },
+    {
+      "path": "app/components/education/ContentCard.vue",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "d15bf14fddee5c269523de68d7702bfe03aed795"
+    },
+    {
+      "path": "app/components/education/Directory.vue",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "cb061e589f719dd8702219b2c2e92858de52ecda"
+    },
+    {
+      "path": "app/components/education/DiscoveryForm.vue",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "40cd1066b06dced2a2c10b7756361f7e4f24154f"
+    },
+    {
+      "path": "app/components/education/Pagination.vue",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "b642571b8c9715f3971906631aadac4e5dbe51f5"
+    },
+    {
+      "path": "app/components/education/Reading.vue",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "e962f55472dbce6becd8d1d32545e3be65376072"
+    },
+    {
+      "path": "app/components/education/RelatedContent.vue",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "6af253b949da1723d7937c3392ed8bb481b7026c"
+    },
+    {
+      "path": "app/components/education/content.ts",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "92b1d6163402c67a9b8e9651c93fc056e2cb6b42"
+    },
+    {
+      "path": "app/components/education/controls.css",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "74fcd82e503029081e69f8d7bf1e5bcbe0c65b75"
+    },
+    {
+      "path": "tests/education-directory-state.test.mjs",
+      "source": "827ba577bcaec6a110ac7189f165ac860ce65295",
+      "blob": "e58d33181d019c4e8711ddac30ee7d9434047179"
+    },
+    {
+      "path": "shared/domain/content-access.ts",
+      "source": "27336457b54eaab0120e0c5e2b2ca485e5c28e4a",
+      "blob": "5efb8a122c3c0106c1ea48153149f2820c6f70c1"
+    },
+    {
+      "path": "shared/domain/content-identity.ts",
+      "source": "27336457b54eaab0120e0c5e2b2ca485e5c28e4a",
+      "blob": "ba30ce3a2be01102eda8e0366f00eaaecb679700"
+    },
+    {
+      "path": "shared/domain/course-curriculum.ts",
+      "source": "27336457b54eaab0120e0c5e2b2ca485e5c28e4a",
+      "blob": "80390d06596289717918005e93dbb921c5192ac3"
+    },
+    {
+      "path": "tests/content-domain.test.mjs",
+      "source": "27336457b54eaab0120e0c5e2b2ca485e5c28e4a",
+      "blob": "32af72088ec31f18647df6d312ab592573357bbe"
+    },
+    {
+      "path": "package-lock.json",
+      "source": "59ab049684710f17552143c87123ce45f41ade1c",
+      "blob": "bfbe9f6c541a55a49ac4d22148da5eec8d765e23"
+    },
+    {
+      "path": "package.json",
+      "source": "59ab049684710f17552143c87123ce45f41ade1c",
+      "blob": "dcb02ce68b06147a195f41ef47165f979ed8639a"
+    },
+    {
+      "path": "tests/browser/README.md",
+      "source": "59ab049684710f17552143c87123ce45f41ade1c",
+      "blob": "055221b1a52f0d23b4fa12c07433bbd830cc07b1"
+    },
+    {
+      "path": "tests/browser/application.spec.ts",
+      "source": "59ab049684710f17552143c87123ce45f41ade1c",
+      "blob": "9bd2ff901840c227de9343103f5e27b18f627fde"
+    },
+    {
+      "path": "tests/browser/playwright.config.ts",
+      "source": "59ab049684710f17552143c87123ce45f41ade1c",
+      "blob": "3d14c27d016ae0081ed8e043f840bf1250eb3f24"
+    },
+    {
+      "path": "app/assets/scss/main.scss",
+      "source": "5c8a3f2c0e16358cd37273904ddbfb65536054fa",
+      "blob": "e54d601ea920b682d7b655f6850fe8cc2c4875db"
+    }
+  ]
+}
