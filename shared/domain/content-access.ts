@@ -1,6 +1,8 @@
-import type {
-  ContentSystem,
-  PublicContentIdentity,
+import {
+  isPublicContentId,
+  isContentSlug,
+  type ContentSystem,
+  type PublicContentIdentity,
 } from "./content-identity.ts";
 
 export interface Publication {
@@ -23,7 +25,7 @@ export function isPublicationEligible(
   content: Publication,
   ancestors: readonly Publication[] = [],
 ): boolean {
-  return content.published && ancestors.every((parent) => parent.published);
+  return content?.published === true && ancestors.every((parent) => parent?.published === true);
 }
 
 export function publicDiscoveryMetadata(
@@ -32,6 +34,11 @@ export function publicDiscoveryMetadata(
 ): DiscoveryMetadata | undefined {
   if (!isPublicationEligible(content, ancestors)) return;
   const { system, publicId, slug, title } = content;
+  if (
+    !["articles", "courses", "careers", "projects", "webinars", "resources"].includes(system) ||
+    !isPublicContentId(publicId) || !isContentSlug(slug) ||
+    typeof title !== "string" || title.trim().length === 0
+  ) return;
   return { system, publicId, slug, title };
 }
 
@@ -43,7 +50,7 @@ export function canReadContent(
 ): boolean {
   return (
     isPublicationEligible(content, ancestors) &&
-    (access === "open" || (access === "authenticated" && authenticated))
+    (access === "open" || (access === "authenticated" && authenticated === true))
   );
 }
 
@@ -60,7 +67,7 @@ export function canParticipateInWebinar(
   authenticated: boolean,
   participantEligible: boolean,
 ): boolean {
-  return participantEligible && canUseProtectedContent(webinar, authenticated);
+  return participantEligible === true && canUseProtectedContent(webinar, authenticated);
 }
 
 const localOrigin = "https://return-path.invalid";

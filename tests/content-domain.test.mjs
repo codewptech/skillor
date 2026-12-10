@@ -290,3 +290,35 @@ test("incremental publication and reordering change navigation without changing 
   assert.equal(newlyPublished.publicId, draftLesson.publicId);
   assert.deepEqual(publishedCurriculum(course).lessons, [lessonA, lessonB]);
 });
+
+
+test("publication and protected actions fail closed for non-boolean runtime values", () => {
+  for (const invalid of ["false", "true", 1, {}, [], null, undefined]) {
+    const malformed = { published: invalid };
+    assert.equal(isPublicationEligible(malformed), false);
+    assert.equal(isPublicationEligible(published, [malformed]), false);
+    assert.equal(canReadContent(malformed, "open", true), false);
+    assert.equal(canReadContent(published, "authenticated", invalid), false);
+    assert.equal(canUseProtectedContent(published, invalid), false);
+    assert.equal(canParticipateInWebinar(published, true, invalid), false);
+    assert.equal(canParticipateInWebinar(published, invalid, true), false);
+  }
+  assert.equal(isPublicationEligible(null), false);
+  assert.equal(isPublicationEligible(published, [null]), false);
+});
+
+test("guest discovery excludes malformed identities, systems and titles", () => {
+  const valid = { ...identity(1), ...published, system: "articles", title: "Example" };
+  for (const invalid of [
+    { publicId: valid.internalId },
+    { publicId: "" },
+    { slug: "../private" },
+    { system: "unknown" },
+    { title: " " },
+    { title: null },
+    { published: "false" },
+  ]) {
+    assert.equal(publicDiscoveryMetadata({ ...valid, ...invalid }), undefined);
+  }
+  assert.ok(publicDiscoveryMetadata(valid));
+});
