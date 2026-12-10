@@ -1,0 +1,23 @@
+html { scroll-padding-top:1rem; }
+*,*::before,*::after { box-sizing:border-box; }
+body { margin:0; background:var(--sk-canvas); color:var(--sk-text); }
+h1,h2,h3 { color:var(--sk-heading); line-height:1.25; overflow-wrap:anywhere; }
+h1 { font-size:clamp(1.8rem,1.25rem + 2vw,3rem); }
+h2 { font-size:clamp(1.35rem,1.2rem + .6vw,1.75rem); }
+a { color:var(--sk-action); text-underline-offset:.2em; }
+a:focus-visible { outline:2px solid var(--sk-focus); outline-offset:3px; }
+.reference-container { max-width:var(--sk-container-standard,82.5rem); min-height:55vh; margin-inline:auto; padding:clamp(1rem,4vw,3rem); }
+.reference-notice { padding:.65rem 1rem; text-align:center; background:var(--sk-surface-selected); color:var(--sk-text); font-size:.875rem; }
+.reference-hero { padding:clamp(1.2rem,5vw,4rem); border-radius:var(--sk-radius-lg,.75rem); background:var(--sk-surface-cool); }
+.reference-hero h1 { max-width:23ch; margin:.4em 0; }
+.reference-hero p { max-width:65ch; }
+.reference-kicker { font-size:.875rem; font-weight:600; color:var(--sk-text-muted); }
+.reference-actions { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin-top:1.5rem; }
+.reference-primary { display:inline-flex; align-items:center; min-height:2.75rem; background:var(--sk-action); color:var(--sk-action-text); padding:.65rem 1rem; border-radius:var(--sk-radius-md,.5rem); text-decoration:none; font-weight:650; }
+.reference-primary:hover { background:var(--sk-action-hover); }
+.reference-primary:focus-visible { box-shadow:0 0 0 2px var(--sk-focus-on-action); }
+.reference-destinations { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap:.75rem; padding:0; list-style:none; }
+.reference-destinations a { display:flex; align-items:center; min-height:2.75rem; padding:.75rem; border:1px solid var(--sk-control-boundary); border-radius:var(--sk-radius-md,.5rem); font-weight:600; }
+.reference-container section + section { margin-top:2rem; }
+.reference-focus { background:var(--sk-surface-cool); padding:1rem; border-radius:var(--sk-radius-md,.5rem); margin-block:1.5rem; }
+.reference-lead { font-size:1.125rem; max-width:65ch; }

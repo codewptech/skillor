@@ -1,15 +1,10 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  css: ["~/assets/scss/main.scss", "~/assets/css/reference-preview.css"],
   modules: ["@nuxt/image", "@comark/vue/nuxt", "@auth0/auth0-nuxt"],
-  compatibilityDate: "2025-07-15",
-  devtools: { enabled: true },
+  compatibilityDate: "2025-07-15", devtools: { enabled: false },
   runtimeConfig: {
-    auth0: {
-      domain: process.env.NUXT_AUTH0_DOMAIN,
-      clientId: process.env.NUXT_AUTH0_CLIENT_ID,
-      clientSecret: process.env.NUXT_AUTH0_CLIENT_SECRET,
-      sessionSecret: process.env.NUXT_AUTH0_SESSION_SECRET,
-      appBaseUrl: process.env.NUXT_AUTH0_APP_BASE_URL,
-    },
+    public: { reviewProfile: "combined", reviewRevision: "", reviewSource: "" },
+    auth0: { domain: "", clientId: "", clientSecret: "", sessionSecret: "", appBaseUrl: "" },
   },
+  routeRules: { "/**": { headers: { "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" } } },
 });
