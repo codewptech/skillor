@@ -5,6 +5,10 @@ defineProps<{symbolSrc?:string;destinations:PrimaryDestinations;learnLinks?:read
 const route=useRoute(),menuOpen=ref(false),learnOpen=ref(false),searchOpen=ref(false);
 const menuButton=ref<HTMLButtonElement>(),searchButton=ref<HTMLButtonElement>(),searchInput=ref<HTMLInputElement>();let learnButton:HTMLButtonElement|undefined;
 function setLearnButton(el:unknown){learnButton=el instanceof HTMLButtonElement?el:undefined;}
+const headerRoot=ref<HTMLElement>();
+function outside(e:PointerEvent){if(e.target instanceof Node&&!headerRoot.value?.contains(e.target))close()}
+onMounted(()=>document.addEventListener("pointerdown",outside));
+onBeforeUnmount(()=>document.removeEventListener("pointerdown",outside));
 const menuId=useId(),learnId=useId(),searchId=useId(),desktopSearchId=useId();
 const query=computed(()=>route.path==="/search"&&typeof route.query.q==="string"?route.query.q:"");
 function current(to:string,desc=false){return route.path===to||(desc&&to!=="/"&&route.path.startsWith(to+"/"));}
@@ -15,7 +19,7 @@ function escape(e:KeyboardEvent){if(learnOpen.value){e.preventDefault();learnOpe
 watch(()=>route.fullPath.split("#",1)[0],close);
 </script>
 <template>
-<header class="site-header" @keydown.esc="escape"><div class="shell-width header-row">
+<header ref="headerRoot" class="site-header" @keydown.esc="escape"><div class="shell-width header-row">
   <Brand :symbol-src="symbolSrc"/>
   <div class="mobile-actions">
     <button v-if="searchAction" ref="searchButton" type="button" class="icon-button" aria-label="Search Skillor" :aria-controls="searchId" :aria-expanded="searchOpen" @click="toggleSearch"><ExperienceIcon name="search" :size="22"/></button>
@@ -23,9 +27,9 @@ watch(()=>route.fullPath.split("#",1)[0],close);
   </div>
   <div :id="menuId" class="header-menu" :class="{'is-open':menuOpen}">
     <nav class="primary-nav" aria-label="Primary"><ul><li v-for="label in primaryLabels" :key="label" v-show="destinations[label]||(label==='Learn'&&learnLinks?.length)"><div class="nav-pair">
-      <NuxtLink v-if="destinations[label]" :to="destinations[label]!" :class="{'nav-active':current(destinations[label]!,true)}" :aria-current="current(destinations[label]!)?'page':undefined" @click="close">{{label}}</NuxtLink>
-      <button v-if="label==='Learn'&&learnLinks?.length" :ref="setLearnButton" class="learn-toggle icon-button" type="button" aria-label="More learning links" :aria-controls="learnId" :aria-expanded="learnOpen" @click="learnOpen=!learnOpen"><ExperienceIcon name="down" :size="18"/></button></div>
-      <ul v-if="label==='Learn'&&learnLinks?.length" v-show="learnOpen" :id="learnId" class="nav-dropdown"><li v-for="link in learnLinks" :key="link.to"><NuxtLink :to="link.to" @click="close">{{link.label}}<ExperienceIcon name="chevron" :size="18"/></NuxtLink></li></ul></li></ul></nav>
+      <button v-if="label==='Learn'&&learnLinks?.length" :ref="setLearnButton" class="learn-toggle" :class="{'nav-active':current('/learn',true)||current('/resources',true)}" type="button" :aria-controls="learnId" :aria-expanded="learnOpen" @click="learnOpen=!learnOpen"><span>{{label}}</span><ExperienceIcon name="down" :size="16"/></button>
+      <NuxtLink v-else-if="destinations[label]" :to="destinations[label]!" :class="{'nav-active':current(destinations[label]!,true)}" :aria-current="current(destinations[label]!)?'page':undefined" @click="close">{{label}}</NuxtLink></div>
+      <ul v-if="label==='Learn'&&learnLinks?.length" v-show="learnOpen" :id="learnId" class="nav-dropdown"><li v-for="link in learnLinks" :key="link.to"><NuxtLink :to="link.to" :aria-current="current(link.to)?'page':undefined" @click="close">{{link.label}}<ExperienceIcon name="chevron" :size="18"/></NuxtLink></li></ul></li></ul></nav>
     <nav class="mobile-support" aria-label="Supporting pages"><NuxtLink to="/about" @click="close">About Skillor</NuxtLink><NuxtLink to="/guidance" @click="close">Guidance</NuxtLink><NuxtLink to="/contact" @click="close">Contact</NuxtLink></nav>
     <NuxtLink v-if="account" class="button button-secondary" :to="account.to" external>{{account.label}}</NuxtLink>
   </div>
