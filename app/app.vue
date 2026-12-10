@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SkipLink from "~/components/public-shell/SkipLink.vue";
 import PublicLayout from "~/components/public-shell/PublicLayout.vue";
 import Brand from "~/components/public-shell/Brand.vue";
 import {primaryDestinations,learningLinks,footerGroups} from "~/components/public-shell/navigation";
@@ -12,7 +13,7 @@ useHead({htmlAttrs:{lang:"en"},title:"Skillor — Practical education",meta:[{na
 <template>
   <NuxtRouteAnnouncer/>
   <div v-if="classroom" class="classroom-shell">
-    <a class="skip-link" :href="'#'+mainId">Skip to main content</a>
+    <SkipLink :target="mainId"/>
     <header class="classroom-top"><div class="classroom-width classroom-top-inner"><Brand/><span class="classroom-label">Classroom</span><NuxtLink to="/learn" class="text-action">All courses</NuxtLink></div></header>
     <main :id="mainId" tabindex="-1"><NuxtPage/></main>
     <div class="classroom-width preview-disclaimer">Private preview · Development Reference Content</div>

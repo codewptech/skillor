@@ -2,6 +2,7 @@
 // media URL or published educational database is connected to this review adapter.
 import {cards,publicEntries,canonicalPath,sectionNames,systems,sectionFromPath} from "../../app/utils/reference-preview.ts";
 import {isContentSlug,isPublicContentId} from "../../shared/domain/content-identity.ts";
+import {selectHomeSections} from "../../shared/homepage.ts";
 import type {ReferenceView,ReferenceCard,ReferenceModule,ReferenceBlock,ReferenceSupport,ReferenceLessonLink} from "../../shared/reference-view.ts";
 type Entry=ReturnType<typeof publicEntries>[number];
 type LessonSeed={id:number;slug:string;title:string;summary:string;paragraphs?:string[];notes?:string[]};
@@ -40,7 +41,7 @@ function normalizedType(s:string){return filterAliases[s]||s}
 function matches(item:ReferenceCard,q:string){const words=q.toLowerCase().trim().split(/\s+/).filter(Boolean);return words.every(w=>(item.title+" "+item.summary+" "+(item.courseTitle||"")).toLowerCase().includes(w))}
 function related(e:Entry){return cards(e.section).filter(x=>x.to!==canonicalPath(e)).slice(0,3)}
 export function referenceView(path:string,query="",type="",page=1,event=""):ReferenceView|undefined{
-  if(path==="/")return {kind:"home",sections:(Object.keys(sectionNames) as (keyof typeof sectionNames)[]).map(section=>({section,system:systems[section],items:cards(section)}))};
+  if(path==="/")return {kind:"home",sections:selectHomeSections(section=>section==="webinars"?[]:cards(section))};
   const parts=path.split("/").slice(1);
   const section=sectionFromPath(parts[0]||"");
   if(parts.length===1&&Object.hasOwn(support,parts[0]!)){const key=parts[0] as keyof typeof support;return {kind:"support",page:key,...support[key]}}

@@ -2,6 +2,7 @@ export const sectionNames = { learn: "Learn", articles: "Articles", careers: "Ca
 export type Section = keyof typeof sectionNames;
 export const systems = { learn: "courses", articles: "articles", careers: "careers", projects: "projects", webinars: "webinars", resources: "resources" } as const;
 export const scopes = {
+  "d006": { title: "D006 · Homepage and shared controls", description: "Approved hero and discovery design, complete homepage sections and accessible modern controls", target: "/" },
   combined: { title: "Combined review", description: "Full integrated reference experience", target: "/learn" },
   "pr-18": { title: "Accessible starter", description: "Keyboard, skip link, landmarks and responsive navigation", target: "/" },
   "pr-6": { title: "Colour and layout", description: "Light theme, spacing, responsive grids and six content accents", target: "/search" },

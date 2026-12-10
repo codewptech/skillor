@@ -258,5 +258,17 @@
       "Page-specific design D006–D010 and launch inventory D018 are unresolved. Layout and copy are provisional reference implementations.",
       "Original six feature review scopes retain metadata and same shared application; not separate feature code forks. No production changes."
     ]
+  },
+  "d006": {
+    "decision": "SK-ADR-006, owner approved 10 December 2026",
+    "visualReferences": [
+      "a843b665399d481e3b0816ec0ee48fdc530a2c9a1a4f9903e167837cbb3aebde",
+      "71664a7e268dfbbd373a3e2689a8606f9f97df1d178246662b2a5d41868bc926",
+      "4a566783cbc3c02fad3727f74085a740a0deb9273ff73bf82552be74f81d2a16",
+      "eef111428fa90212f75899553a106a304e5d6d882f2bb9b1e27a0b0be5f6ba27"
+    ],
+    "preserve": "Approved desktop hero and horizontal discovery cards, responsive proportions and D001–D005",
+    "scope": "Dedicated ordered sections, independent stable navigation, bounded reference selection, compact honest webinar state, guidance, shared utility modernization and in-flow keyboard skip link",
+    "limitations": "Reference data only. Real PostgreSQL publishing, eligible webinar schedules, authenticated downloads and account flows remain later architecture work. No independent review or production deployment."
   }
 }

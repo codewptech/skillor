@@ -18,7 +18,7 @@ watch(()=>route.fullPath.split("#",1)[0],close);
 <header class="site-header" @keydown.esc="escape"><div class="shell-width header-row">
   <Brand :symbol-src="symbolSrc"/>
   <div class="mobile-actions">
-    <button v-if="searchAction" ref="searchButton" type="button" class="icon-button" aria-label="Search Skillor" :aria-controls="searchId" :aria-expanded="searchOpen" @click="toggleSearch"><ExperienceIcon name="search" :size="24"/></button>
+    <button v-if="searchAction" ref="searchButton" type="button" class="icon-button" aria-label="Search Skillor" :aria-controls="searchId" :aria-expanded="searchOpen" @click="toggleSearch"><ExperienceIcon name="search" :size="22"/></button>
     <button ref="menuButton" class="menu-toggle icon-button" type="button" :aria-expanded="menuOpen" :aria-controls="menuId" @click="toggleMenu"><ExperienceIcon :name="menuOpen?'close':'menu'" :size="24"/><span class="visually-hidden">Menu</span></button>
   </div>
   <div :id="menuId" class="header-menu" :class="{'is-open':menuOpen}">
@@ -29,7 +29,7 @@ watch(()=>route.fullPath.split("#",1)[0],close);
     <nav class="mobile-support" aria-label="Supporting pages"><NuxtLink to="/about" @click="close">About Skillor</NuxtLink><NuxtLink to="/guidance" @click="close">Guidance</NuxtLink><NuxtLink to="/contact" @click="close">Contact</NuxtLink></nav>
     <NuxtLink v-if="account" class="button button-secondary" :to="account.to" external>{{account.label}}</NuxtLink>
   </div>
-  <form v-if="searchAction" class="header-search desktop-search" role="search" aria-label="Global search" :action="searchAction" method="get"><label class="visually-hidden" :for="desktopSearchId">Search Skillor</label><input :id="desktopSearchId" name="q" type="search" placeholder="Search Skillor" :value="query" maxlength="200" required><button class="icon-button" type="submit" aria-label="Search"><ExperienceIcon name="search" :size="22"/></button></form>
-  <div v-if="searchAction" v-show="searchOpen" :id="searchId" class="mobile-search-panel"><form class="header-search" role="search" aria-label="Global search" :action="searchAction" method="get"><label class="visually-hidden" :for="searchId+'-input'">Search Skillor</label><input :id="searchId+'-input'" ref="searchInput" name="q" type="search" placeholder="Search Skillor" :value="query" maxlength="200" required><button class="icon-button" type="submit" aria-label="Search"><ExperienceIcon name="search" :size="22"/></button></form></div>
+  <form v-if="searchAction" class="header-search desktop-search" role="search" aria-label="Global search" :action="searchAction" method="get"><label class="visually-hidden" :for="desktopSearchId">Search Skillor</label><input :id="desktopSearchId" name="q" type="search" placeholder="Search Skillor" :value="query" maxlength="200" required><button class="icon-button" type="submit" aria-label="Search"><ExperienceIcon name="search" :size="20"/></button></form>
+  <div v-if="searchAction" v-show="searchOpen" :id="searchId" class="mobile-search-panel"><form class="header-search" role="search" aria-label="Global search" :action="searchAction" method="get"><label class="visually-hidden" :for="searchId+'-input'">Search Skillor</label><input :id="searchId+'-input'" ref="searchInput" name="q" type="search" placeholder="Search Skillor" :value="query" maxlength="200" required><button class="icon-button" type="submit" aria-label="Search"><ExperienceIcon name="search" :size="20"/></button></form></div>
 </div></header>
 </template>
