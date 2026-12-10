@@ -1,28 +1,29 @@
 <script setup lang="ts">
 import ContentCard from "./ContentCard.vue";
-import type { ContentSummary } from "./content";
+import { resolveDirectoryState, type ContentSummary, type DirectoryState } from "./content";
 
-defineProps<{
+const props = defineProps<{
   title: string;
-  state: "loading" | "empty" | "error" | "success";
+  state: DirectoryState;
   items: readonly ContentSummary[];
   errorMessage?: string;
 }>();
 const headingId = useId();
+const displayState = computed(() => resolveDirectoryState(props.state, props.items.length));
 </script>
 
 <template>
   <section class="directory" :aria-labelledby="headingId">
     <h2 :id="headingId">{{ title }}</h2>
     <slot name="filters" />
-    <p class="feedback" v-if="state === 'loading'" role="status">Loading content…</p>
-    <p class="feedback" v-else-if="state === 'error'" role="alert">{{ errorMessage || "Content could not be loaded." }}</p>
-    <p class="feedback" v-else-if="state === 'empty'" role="status">No matching content.</p>
+    <p class="feedback" v-if="displayState === 'loading'" role="status">Loading content…</p>
+    <p class="feedback" v-else-if="displayState === 'error'" role="alert">{{ errorMessage || "Content could not be loaded." }}</p>
+    <p class="feedback" v-else-if="displayState === 'empty'" role="status">No matching content.</p>
     <ul v-else class="grid">
       <li v-for="item in items" :key="item.to"><ContentCard :item="item" /></li>
     </ul>
-    <slot v-if="state === 'error'" name="recovery" />
-    <slot v-if="state === 'success'" name="pagination" />
+    <slot v-if="displayState === 'error'" name="recovery" />
+    <slot v-if="displayState === 'success'" name="pagination" />
   </section>
 </template>
 

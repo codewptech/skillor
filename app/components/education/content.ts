@@ -14,3 +14,10 @@ export interface ContentLink {
   label: string;
   to: string;
 }
+
+export type DirectoryState = "loading" | "empty" | "error" | "success";
+
+/** A successful request with no records is an empty state, not an empty grid. */
+export function resolveDirectoryState(state: DirectoryState, itemCount: number): DirectoryState {
+  return state === "success" && itemCount === 0 ? "empty" : state;
+}
