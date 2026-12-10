@@ -313,3 +313,22 @@ test("failed older middleware write cannot overwrite a newer queued profile", as
   assert.deepEqual(calls.map(user => user.name), ["Original", "Newer"]);
   assert.equal(hasPendingUserSync(original.sub), false);
 });
+
+
+test("queue capacity rejection never marks an older direct write as current", async () => {
+  const write = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  sync = (user) => {
+    if (user.name === "Original") { started.resolve(); return write.promise; }
+  };
+  for (let index = 0; index < 10_000; index++) {
+    assert.equal(enqueueUserSync({ sub: String(index) }), true);
+  }
+  const active = handleRequest(original);
+  await started.promise;
+  await handleRequest(newer);
+  write.resolve();
+  await active;
+  assert.equal(isUserSyncRequired(original.sub), true);
+  assert.equal(hasPendingUserSync(original.sub), false);
+});

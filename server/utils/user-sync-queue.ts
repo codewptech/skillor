@@ -9,7 +9,7 @@ interface QueueJob {
 
 interface UserSyncQueueState {
   jobs: Map<string, QueueJob>;
-  immediate?: Map<string, Auth0User>;
+  immediate?: Map<string, { user: Auth0User; droppedUpdate: boolean }>;
   workerStarted: boolean;
   processing: boolean;
   timer?: ReturnType<typeof setInterval>;
@@ -26,7 +26,7 @@ const state: UserSyncQueueState = (globalForQueue.userSyncQueueState ??= {
 });
 
 // Retry configuration
-const immediate = (state.immediate ??= new Map<string, Auth0User>());
+const immediate = (state.immediate ??= new Map<string, { user: Auth0User; droppedUpdate: boolean }>());
 
 const WORKER_INTERVAL = 10_000;
 const INITIAL_RETRY_DELAY = 5_000;
@@ -52,20 +52,24 @@ export async function requestUserSync(user: Auth0User): Promise<void> {
 
   const writing = immediate.get(subject);
   if (writing) {
-    if (!sameProfile(writing, user)) enqueueUserSync(user);
+    if (!sameProfile(writing.user, user) && !enqueueUserSync(user)) {
+      writing.droppedUpdate = true;
+      invalidateUserSyncCache(subject);
+    }
     return;
   }
 
   if (!isUserSyncRequired(subject)) return;
 
-  immediate.set(subject, user);
+  const attempt = { user, droppedUpdate: false };
+  immediate.set(subject, attempt);
   try {
     await syncUser(user);
-    if (!hasPendingUserSync(subject)) markUserSynced(subject);
+    if (!attempt.droppedUpdate && !hasPendingUserSync(subject)) markUserSynced(subject);
   } catch (error) {
     invalidateUserSyncCache(subject);
     // Never let an older failed write overwrite a newer pending profile.
-    if (!hasPendingUserSync(subject)) enqueueUserSync(user);
+    if (!attempt.droppedUpdate && !hasPendingUserSync(subject)) enqueueUserSync(user);
     console.error("[USER_SYNC] Synchronization failed", { auth0Id: subject, error });
   } finally {
     immediate.delete(subject);
