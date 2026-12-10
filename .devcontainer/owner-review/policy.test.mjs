@@ -1,0 +1,11 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {validateManifest,validateProfile} from "./policy.mjs";
+const m=JSON.parse(readFileSync(new URL("./manifest.json",import.meta.url)));
+test("seven exact slots",()=>assert.equal(validateManifest(m).profiles.length,7));
+test("wrong port rejected",()=>{const x=structuredClone(m);x.profiles[1].port=3000;assert.throws(()=>validateManifest(x))});
+test("duplicate rejected",()=>{const x=structuredClone(m);x.profiles[1]=x.profiles[0];assert.throws(()=>validateManifest(x))});
+test("arbitrary ref rejected",()=>{const x=structuredClone(m);x.profiles[1].ref="main";assert.throws(()=>validateManifest(x))});
+test("feature record must match exact source and base",()=>{const p=m.profiles[1];const r={...p,schema:1,applicationBase:m.applicationBase};validateProfile(p,r,m.applicationBase);assert.throws(()=>validateProfile(p,{...r,implementation:"0".repeat(40)},m.applicationBase))});
+test("retirement is explicit",()=>{const x=structuredClone(m);x.profiles[1].active=false;assert.equal(validateManifest(x).profiles[1].active,false);x.profiles[0].active=false;assert.throws(()=>validateManifest(x))});
