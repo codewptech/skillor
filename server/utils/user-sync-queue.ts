@@ -1,5 +1,5 @@
 import { syncUser, type Auth0User } from "../services/user-sync.service";
-import { invalidateUserSyncCache, markUserSynced } from "./user-sync-cache";
+import { invalidateUserSyncCache, isUserSyncRequired, markUserSynced } from "./user-sync-cache";
 
 interface QueueJob {
   user: Auth0User;
@@ -9,6 +9,7 @@ interface QueueJob {
 
 interface UserSyncQueueState {
   jobs: Map<string, QueueJob>;
+  immediate?: Map<string, Auth0User>;
   workerStarted: boolean;
   processing: boolean;
   timer?: ReturnType<typeof setInterval>;
@@ -25,10 +26,51 @@ const state: UserSyncQueueState = (globalForQueue.userSyncQueueState ??= {
 });
 
 // Retry configuration
+const immediate = (state.immediate ??= new Map<string, Auth0User>());
+
 const WORKER_INTERVAL = 10_000;
 const INITIAL_RETRY_DELAY = 5_000;
 const MAX_RETRY_DELAY = 5 * 60_000;
 const MAX_QUEUE_SIZE = 10_000;
+
+function sameProfile(a: Auth0User, b: Auth0User): boolean {
+  return (a.email ?? null) === (b.email ?? null) &&
+    (a.name ?? null) === (b.name ?? null) &&
+    (a.picture ?? null) === (b.picture ?? null);
+}
+
+/**
+ * A single process owns at most one immediate write per subject. Later requests
+ * coalesce into queued work rather than racing that database write.
+ */
+export async function requestUserSync(user: Auth0User): Promise<void> {
+  const subject = user.sub;
+  if (hasPendingUserSync(subject)) {
+    enqueueUserSync(user);
+    return;
+  }
+
+  const writing = immediate.get(subject);
+  if (writing) {
+    if (!sameProfile(writing, user)) enqueueUserSync(user);
+    return;
+  }
+
+  if (!isUserSyncRequired(subject)) return;
+
+  immediate.set(subject, user);
+  try {
+    await syncUser(user);
+    if (!hasPendingUserSync(subject)) markUserSynced(subject);
+  } catch (error) {
+    invalidateUserSyncCache(subject);
+    // Never let an older failed write overwrite a newer pending profile.
+    if (!hasPendingUserSync(subject)) enqueueUserSync(user);
+    console.error("[USER_SYNC] Synchronization failed", { auth0Id: subject, error });
+  } finally {
+    immediate.delete(subject);
+  }
+}
 
 /**
  * Add or update a user synchronization job.
@@ -39,12 +81,7 @@ export function enqueueUserSync(user: Auth0User): boolean {
   // Update the user's latest profile without resetting
   // the retry counter or scheduled retry time.
   if (existing) {
-    const profile = existing.user;
-    if (
-      (profile.email ?? null) !== (user.email ?? null) ||
-      (profile.name ?? null) !== (user.name ?? null) ||
-      (profile.picture ?? null) !== (user.picture ?? null)
-    ) {
+    if (!sameProfile(existing.user, user)) {
       state.jobs.set(user.sub, { ...existing, user });
       invalidateUserSyncCache(user.sub);
     }
@@ -91,7 +128,7 @@ export async function processUserSyncQueue(): Promise<void> {
     const now = Date.now();
 
     for (const [auth0Id, job] of state.jobs) {
-      if (job.nextRetryAt > now) {
+      if (job.nextRetryAt > now || immediate.has(auth0Id)) {
         continue;
       }
 

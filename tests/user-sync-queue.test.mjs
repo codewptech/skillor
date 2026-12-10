@@ -272,3 +272,44 @@ test("each persisted field change supersedes the in-flight profile", async () =>
     assert.equal(hasPendingUserSync(original.sub), false);
   }
 });
+
+
+test("overlapping middleware requests serialize same-subject writes and coalesce changes", async () => {
+  const write = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  sync = (user) => {
+    if (user.name === "Original") { started.resolve(); return write.promise; }
+  };
+  const active = handleRequest(original);
+  await started.promise;
+  await handleRequest({ ...original });
+  await handleRequest(newer);
+  await handleRequest(newest);
+  assert.equal(calls.length, 1);
+  now += 5_000;
+  await processUserSyncQueue();
+  assert.equal(calls.length, 1, "worker must not race immediate write");
+  write.resolve();
+  await active;
+  assert.equal(isUserSyncRequired(original.sub), true);
+  await processUserSyncQueue();
+  assert.deepEqual(calls.map(user => user.name), ["Original", "Newest"]);
+  assert.equal(isUserSyncRequired(original.sub), false);
+});
+
+test("failed older middleware write cannot overwrite a newer queued profile", async () => {
+  const write = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  sync = (user) => {
+    if (user.name === "Original") { started.resolve(); return write.promise; }
+  };
+  const active = handleRequest(original);
+  await started.promise;
+  await handleRequest(newer);
+  write.reject(new Error("temporary failure"));
+  await active;
+  now += 5_000;
+  await processUserSyncQueue();
+  assert.deepEqual(calls.map(user => user.name), ["Original", "Newer"]);
+  assert.equal(hasPendingUserSync(original.sub), false);
+});
