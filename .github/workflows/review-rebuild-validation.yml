@@ -1,0 +1,31 @@
+name: Isolated review rebuild validation
+on:
+  push:
+    branches:
+      - review/rebuild-clean
+permissions:
+  contents: read
+concurrency:
+  group: skillor-review-rebuild-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Node 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Static checks and isolated legacy cleanup tests
+        run: |
+          node --check .devcontainer/preview/service.mjs
+          bash -n .devcontainer/preview/start.sh
+          node --test --test-concurrency=1 .devcontainer/preview/policy.test.mjs .devcontainer/preview/legacy.test.mjs .devcontainer/preview/legacy.integration.test.mjs
+      - name: Build actual application and verify all seven listeners
+        run: node .devcontainer/preview/verify.mjs
