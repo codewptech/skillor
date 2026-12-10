@@ -32,10 +32,10 @@ try{
     await page.goto(origin+"/");
     await page.keyboard.press("Tab");assert.equal(await page.evaluate(()=>document.activeElement?.textContent?.trim()),"Skip to main content");
     if(width<960){await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("button",{name:"More learning links"}).click();await page.keyboard.press("Escape");assert.equal(await page.getByRole("button",{name:"More learning links"}).getAttribute("aria-expanded"),"false");await page.keyboard.press("Escape");assert.equal(await page.getByRole("button",{name:"Menu",exact:true}).getAttribute("aria-expanded"),"false");}
-    await page.getByRole("link",{name:"Explore learning",exact:true}).click();await page.getByRole("heading",{name:"Learn",exact:true}).waitFor();
-    await page.getByRole("link",{name:"Business foundations",exact:true}).click();await page.getByRole("heading",{name:"Business foundations",exact:true}).waitFor();
+    await page.getByRole("link",{name:"Explore learning",exact:true}).click();await page.waitForURL(origin+"/learn");await page.locator(".directory-panel .content-card").first().waitFor();
+    await page.locator(".directory-panel").getByRole("link",{name:"Business foundations",exact:true}).click();await page.getByRole("heading",{name:"Business foundations",exact:true}).waitFor();
     await page.getByRole("link",{name:"Practical application",exact:true}).click();assert.equal(new URL(page.url()).hash,"#apply");
-    await page.goto(origin+"/search?type=projects");assert.equal(await page.locator(".content-card").count(),2);await page.getByRole("link",{name:"Reset search",exact:true}).click();assert.equal(await page.locator(".content-card").count(),6);await page.getByRole("link",{name:"Next page",exact:true}).click();assert.equal(await page.locator(".content-card").count(),4);
+    await page.goto(origin+"/search?type=projects");assert.equal(await page.locator(".content-card").count(),2);await page.getByRole("link",{name:"Reset search",exact:true}).click();await page.waitForURL(origin+"/search");await page.waitForFunction(()=>document.querySelectorAll(".content-list .content-card").length===6);await page.getByRole("link",{name:"Next page",exact:true}).click();await page.waitForURL(origin+"/search?page=2");await page.waitForFunction(()=>document.querySelectorAll(".content-list .content-card").length===4);
     await page.goto(origin+"/articles?q=nonexistent-test");await page.getByText("No matching content.",{exact:true}).waitFor();
     assert.deepEqual(errors,[]);await context.close();console.log("Responsive, accessibility and interaction checks passed at",width);
   }
