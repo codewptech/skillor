@@ -36,7 +36,7 @@ jobs:
           bash -n .devcontainer/owner-review/start.sh
           node --check .devcontainer/owner-review/lazy-preview.mjs
           node --check .devcontainer/owner-review/supervisor.mjs
-          node --test .devcontainer/owner-review/policy.test.mjs .devcontainer/owner-review/reference.test.mjs tests/content-domain.test.mjs tests/education-directory-state.test.mjs tests/user-sync-queue.test.mjs
+          node --test .devcontainer/owner-review/policy.test.mjs .devcontainer/owner-review/reference.test.mjs tests/content-domain.test.mjs tests/education-directory-state.test.mjs tests/user-sync-queue.test.mjs .devcontainer/owner-review/reference-architecture.test.mjs
       - name: Install browser test dependencies
         run: |
           npm ci --no-audit --no-fund

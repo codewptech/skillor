@@ -46,7 +46,7 @@ try{
   await waitFor(x=>x?.slots?.some(s=>s.id==="pr-24"&&s.starts===2&&s.runtimePid));
   await waitFor(x=>x?.slots?.some(s=>s.id==="pr-24"&&s.starts===2&&s.state==="sleeping"&&s.runtimePid===null));
   console.log("Cold requests, coalesced startup, idle shutdown and re-wake verified");
-  for(const path of ["/learn","/articles","/careers","/projects","/webinars","/resources","/search?q=business","/search?type=projects","/articles/00000000-0000-4000-8000-000000000003/working-capital"]){
+  for(const path of ["/learn","/articles","/careers","/projects","/webinars","/resources","/search?q=business","/search?type=projects","/search?type=lesson","/guidance","/about","/contact","/privacy","/terms","/learn/00000000-0000-4000-8000-000000000001/business-foundations/lessons/00000000-0000-4000-8000-000000000101/creating-value","/articles/00000000-0000-4000-8000-000000000003/working-capital"]){
     const r=await get(3000,path);assert.equal(r.status,200,path);await r.text();
   }
   const empty=await get(3000,"/articles?q=no-such-result");assert.match(await empty.text(),/No matching content/);
@@ -67,7 +67,12 @@ try{
     await page.locator(".directory-panel .content-card").first().waitFor();
     await page.locator(".directory-panel").getByRole("link",{name:"Business foundations",exact:true}).click();
     await page.getByRole("heading",{name:"Business foundations",exact:true}).waitFor();
-    await page.getByRole("link",{name:"Practical application"}).click();
+    await page.getByRole("link",{name:"Start learning",exact:true}).click();
+    await page.getByRole("heading",{name:"Creating value",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Notes",exact:true}).click();
+    await page.getByRole("heading",{name:"Notes",exact:true}).waitFor();
+    await page.goto("http://127.0.0.1:3000/articles/00000000-0000-4000-8000-000000000003/working-capital");
+    await page.getByRole("link",{name:"Practical application",exact:true}).click();
     assert.equal(new URL(page.url()).hash,"#apply");
     assert.deepEqual(errors,[]);
     await context.close();

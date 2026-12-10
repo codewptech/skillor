@@ -1,9 +1,24 @@
 <script setup lang="ts">
-import PublicLayout from "~/components/public-shell/PublicLayout.vue";import {reviewScope} from "~/utils/reference-preview";
-const config=useRuntimeConfig().public,scope=computed(()=>reviewScope(config.reviewProfile));
-const destinations={Learn:"/learn",Articles:"/articles",Careers:"/careers",Projects:"/projects",Webinars:"/webinars"};
-const footerGroups=[{label:"Learn & discover",links:[{label:"Learn",to:"/learn"},{label:"Articles",to:"/articles"},{label:"Resources",to:"/resources"}]},{label:"Explore opportunities",links:[{label:"Careers",to:"/careers"},{label:"Projects",to:"/projects"},{label:"Webinars",to:"/webinars"}]}];
+import PublicLayout from "~/components/public-shell/PublicLayout.vue";
+import Brand from "~/components/public-shell/Brand.vue";
+import {primaryDestinations,learningLinks,footerGroups} from "~/components/public-shell/navigation";
+import {reviewScope} from "../shared/reference-presentation";
+const config=useRuntimeConfig().public,route=useRoute(),scope=computed(()=>reviewScope(config.reviewProfile));
+const classroom=computed(()=>/^\/learn\/[^/]+\/[^/]+\/lessons\//.test(route.path));
 const year=useState("copyright-year",()=>new Date().getFullYear());
+const mainId=useId();
 useHead({htmlAttrs:{lang:"en"},title:"Skillor — Practical education",meta:[{name:"robots",content:"noindex, nofollow"}]});
 </script>
-<template><NuxtRouteAnnouncer/><PublicLayout :destinations="destinations" :footer-groups="footerGroups" :year="year" :learn-links="[{label:'Resources',to:'/resources'}]" search-action="/search"><div class="review-strip" role="note" :data-review-profile="config.reviewProfile" :data-review-revision="config.reviewRevision" :data-review-source="config.reviewSource"><div class="shell-width review-strip-inner"><span><span class="review-dot" aria-hidden="true"/> Private preview</span><span>Development Reference Content<span v-if="config.reviewProfile!=='combined'"> · {{scope.title}}</span></span></div></div><NuxtPage/></PublicLayout></template>
+<template>
+  <NuxtRouteAnnouncer/>
+  <div v-if="classroom" class="classroom-shell">
+    <a class="skip-link" :href="'#'+mainId">Skip to main content</a>
+    <header class="classroom-top"><div class="classroom-width classroom-top-inner"><Brand/><span class="classroom-label">Classroom</span><NuxtLink to="/learn" class="text-action">All courses</NuxtLink></div></header>
+    <main :id="mainId" tabindex="-1"><NuxtPage/></main>
+    <div class="classroom-width preview-disclaimer">Private preview · Development Reference Content</div>
+  </div>
+  <PublicLayout v-else :destinations="primaryDestinations" :footer-groups="footerGroups" :year="year" :learn-links="learningLinks" search-action="/search">
+    <NuxtPage/>
+  </PublicLayout>
+  <div class="review-status" role="note" :data-review-profile="config.reviewProfile" :data-review-revision="config.reviewRevision" :data-review-source="config.reviewSource"><div class="shell-width"><span>Private preview · Development Reference Content</span><span v-if="config.reviewProfile!=='combined'">{{scope.title}}</span></div></div>
+</template>
