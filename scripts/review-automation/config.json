@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "repository": "codewptech/skillor",
+  "activationBaseline": [
+    "sde01/architecture-led-ui",
+    "sde01/issue-4-design-tokens",
+    "sde01/issue-11-typography",
+    "sde01/issue-17-accessible-starter",
+    "sde01/issue-19-website-shell",
+    "sde01/issue-20-educational-components",
+    "sde01/issue-31-ui-rewrite",
+    "sde02/issue-8-user-sync-queue",
+    "sde02/issue-9-auth-startup-validation",
+    "sde02/issue-10-auth-error-handling",
+    "sde02/issue-21-content-identity-authorization",
+    "sde04/dec09-baseline-reconciliation",
+    "sde04/issue-2-ci-bootstrap",
+    "sde04/issue-7-dev-tooling",
+    "sde04/issue-7-typography-registration",
+    "sde04/issue-22-tar-remediation",
+    "sde04/issue-34-review-lifecycle"
+  ],
+  "baselineRecordedAt": "2026-12-10T13:00:28Z",
+  "combinedRef": "review/combined",
+  "developmentRef": "development",
+  "defaultMaxManaged": 3,
+  "vmIdleMinutes": 5,
+  "workerIdleMs": 300000,
+  "issue": 34
+}
