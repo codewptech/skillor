@@ -48,3 +48,5 @@ jobs:
       - run: npm run build
       - run: npm exec --no -- playwright install --with-deps chromium
       - run: node tests/content-postgres-runtime.verify.mjs
+      - run: node tests/auth-interactive.test.mjs
+      - run: node tests/learning-actions-runtime.verify.mjs
