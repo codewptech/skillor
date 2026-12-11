@@ -19,6 +19,8 @@ try{
  for(const [position,kind,choices,answer,tolerance] of [[0,"SINGLE",["A","B"],[1],0],[1,"MULTIPLE",["A","B","C"],[0,2],0],[2,"NUMERIC",[],25,.01]])questions.push(await db.practiceQuestion.create({data:{...contentIds(),lessonId:lesson.id,position,kind,prompt:"Question "+position,stimulus:"Shared case",choices,answer,tolerance,explanation:"PRIVATE_EXPLANATION_"+position}}));
  const startsAt=new Date(Date.now()-600000).toISOString(),endsAt=new Date(Date.now()+3600000).toISOString();
  const webinar=await publish("webinars",pkg("action-webinar",{eventState:"LIVE",startsAt,endsAt,timeZone:"Asia/Kolkata",meetingUrl:"https://example.invalid/protected-meeting"}));
+ const publicRecording=await publish("webinars",pkg("public-recording",{eventState:"COMPLETED",recordingUrl:"https://example.invalid/open-recording"}));
+ const protectedRecording=await publish("webinars",pkg("protected-recording",{eventState:"COMPLETED",access:"AUTHENTICATED",recordingUrl:"https://example.invalid/private-recording"}));
  const resource=await publish("resources",pkg("action-resource",{access:"AUTHENTICATED",externalUrl:"https://example.invalid/protected-resource"}));
  const resourceRow=await db.resource.findUnique({where:{publicId:resource}});
  const data=Buffer.from("column,value\nreference,42\n"),sha=createHash("sha256").update(data).digest("hex");
@@ -37,13 +39,15 @@ try{
  assert.equal((await action(guest,{action:"practice",publicId:questions[0].publicId,answer:[1],authenticated:true})).status,401);
  assert.equal((await action(guest,{action:"register",publicId:webinar})).status,401);
  assert.equal((await guest("/api/v1/download/"+attachment.publicId)).status,401);
- const resourceView=await (await api(guest,"/resources/"+resource+"/action-resource")).json();assert.equal(resourceView.markdown,undefined);assert.equal(resourceView.attachments[0].publicId,attachment.publicId);assert.equal(resourceView.attachments[0].asset.size,data.length);assert.ok(!JSON.stringify(resourceView).includes(sha));assert.ok(!JSON.stringify(resourceView).includes("protected-resource"));
+ const resourceView=await (await api(guest,"/resources/"+resource+"/action-resource")).json();assert.equal(resourceView.requiresSignIn,false);assert.match(resourceView.markdown,/Educational explanation/);assert.equal(resourceView.attachments[0].publicId,attachment.publicId);assert.equal(resourceView.attachments[0].asset.size,data.length);assert.ok(!JSON.stringify(resourceView).includes(sha));assert.ok(!JSON.stringify(resourceView).includes("protected-resource"));
  const directory=await (await api(guest,"/resources")).json();const card=directory.items.find(x=>x.to.includes(resource));assert.equal(card.files[0].fileName,"reference.csv");assert.equal(card.files[0].size,data.length);assert.ok(!JSON.stringify(card).includes(sha));
+ const publicWebinarView=await (await api(guest,"/webinars/"+protectedRecording+"/protected-recording")).json();assert.equal(publicWebinarView.requiresSignIn,false);assert.match(publicWebinarView.markdown,/Educational explanation/);assert.ok(!JSON.stringify(publicWebinarView).includes("private-recording\""));assert.ok(!JSON.stringify(publicWebinarView).includes("https://example.invalid"));assert.equal((await action(guest,{action:"recording",publicId:protectedRecording})).status,401);assert.equal((await (await action(guest,{action:"recording",publicId:publicRecording})).json()).url,"https://example.invalid/open-recording");
  const guestView=await (await api(guest,path)).json();assert.equal(guestView.requiresSignIn,true);assert.equal(guestView.markdown,undefined);assert.deepEqual(guestView.practice,[]);assert.ok(!JSON.stringify(guestView).includes("PRIVATE_EXPLANATION"));
  const login=await student("/auth/login?"+new URLSearchParams({returnTo:path}));assert.equal(login.status,302);
  const challenge=new URL(login.headers.get("location")).searchParams.get("code_challenge");assert.ok(challenge);
  const callback=await student("/auth/callback?code="+encodeURIComponent(challenge));assert.equal(callback.status,302);assert.equal(callback.headers.get("location"),origin+path);
  assert.deepEqual(await (await student("/api/v1/content-account")).json(),{available:true,reference:true,authenticated:true});
+ assert.equal((await (await action(student,{action:"recording",publicId:protectedRecording})).json()).url,"https://example.invalid/private-recording");
  const signed=await (await api(student,path)).json();assert.equal(signed.requiresSignIn,false);assert.equal(signed.markdown,"PRIVATE_ACTION_LESSON");assert.equal(signed.practice.length,3);assert.ok(!JSON.stringify(signed.practice).includes("PRIVATE_EXPLANATION"));assert.ok(signed.practice.every(q=>!Object.hasOwn(q,"answer")));
  assert.equal((await action(student,{action:"practice",publicId:questions[0].publicId,answer:[1]},"https://evil.invalid")).status,403);
  for(const [i,value] of [[0,[1]],[1,[2,0]],[2,25.005]]){const response=await action(student,{action:"practice",publicId:questions[i].publicId,answer:value});assert.equal(response.status,200);assert.deepEqual(await response.json(),{correct:true,explanation:"PRIVATE_EXPLANATION_"+i})}

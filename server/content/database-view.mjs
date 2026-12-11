@@ -54,7 +54,7 @@ export async function databaseView(db,path,q="",type="",page=1,event="",category
  const model=tx[delegates[s]],where={...state(audience),publicId:parts[1]};
  const record=await model.findFirst({where,select:{...meta,id:true,access:true,...(s==="webinars"?{startsAt:true,endsAt:true,timeZone:true,eventState:true,speaker:true}:{})}});
  if(!record)return;
- const canonical=pathFor(s,record),allowed=record.access==="OPEN"||authenticated===true;
+ const canonical=pathFor(s,record),allowed=["learn","resources","webinars"].includes(s)||record.access==="OPEN"||authenticated===true;
  if(parts.length===3){
   const suggestions=await related(tx,s,record,audience);
   if(s==="learn"){

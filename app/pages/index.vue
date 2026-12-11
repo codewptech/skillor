@@ -7,6 +7,7 @@ import LearningIllustration from "~/components/education/LearningIllustration.vu
 import HomeContentSection from "~/components/education/HomeContentSection.vue";
 const config=useRuntimeConfig().public,scope=computed(()=>reviewScope(config.reviewProfile));
 const {data,error,status,refresh}=await useFetch<ReferenceHome>("/api/v1/reference-preview",{query:{path:"/"},key:"reference-home"});
+const {data:account}=useNuxtData<{reference:boolean}>("content-account");
 const items=(section:ReferenceSection)=>data.value?.sections.find(s=>s.section===section)?.items||[];
 useHead({title:"Skillor — Understand business. Build practical skills."});
 </script>
@@ -14,7 +15,7 @@ useHead({title:"Skillor — Understand business. Build practical skills."});
 <div class="home-page">
   <section class="hero-band" aria-labelledby="hero-heading"><div class="shell-width hero-layout"><div class="hero-copy"><p class="eyebrow"><ExperienceIcon name="courses" :size="20"/> Practical education</p><h1 id="hero-heading">Understand business. <span>Build practical skills.</span></h1><p class="hero-lead">Explore ideas, develop professional understanding and apply your knowledge to real-world situations.</p><div class="action-row"><NuxtLink to="/learn" class="button button-primary">Explore learning<ExperienceIcon name="arrow" :size="18"/></NuxtLink><NuxtLink to="/articles" class="button button-secondary">Read articles<ExperienceIcon name="arrow" :size="18"/></NuxtLink></div></div><LearningIllustration/></div></section>
   <div class="shell-width home-content">
-    <section v-if="config.reviewProfile!=='combined'" class="scope-note" aria-label="Review focus"><div><strong>{{scope.title}}</strong><p>{{scope.description}}</p></div><NuxtLink class="text-action" :to="scope.target">Inspect this scope<ExperienceIcon name="arrow" :size="18"/></NuxtLink></section>
+    <section v-if="account?.reference&&config.reviewProfile!=='combined'" class="scope-note" aria-label="Review focus"><div><strong>{{scope.title}}</strong><p>{{scope.description}}</p></div><NuxtLink class="text-action" :to="scope.target">Inspect this scope<ExperienceIcon name="arrow" :size="18"/></NuxtLink></section>
     <section aria-labelledby="explore-heading" class="home-section"><div class="section-heading"><div><p class="eyebrow">Find your direction</p><h2 id="explore-heading">Explore Skillor</h2></div><p>Six independent ways to learn and discover.</p></div><ul class="explore-grid"><li v-for="item in discovery" :key="item.section" :data-system="systems[item.section]"><NuxtLink :to="'/'+item.section" class="explore-link"><span class="category-art"><ExperienceIcon :name="systems[item.section]" :size="44" weight="duotone"/></span><span class="explore-copy"><strong>{{item.title}}</strong><span>{{item.description}}</span></span><ExperienceIcon class="explore-arrow" name="arrow" :size="20"/></NuxtLink></li></ul></section>
     <div v-if="error" class="home-load-state" role="alert"><span>Educational content could not be loaded. Please try again.</span><button class="button button-secondary" type="button" @click="refresh()">Try again</button></div>
     <p v-else-if="status==='pending'" role="status" class="home-compact-state">Loading educational content…</p>

@@ -21,16 +21,21 @@ export async function learningAction(db,audience,subject,input,now=new Date()){
   if(row.access!=="OPEN"&&!authenticated)throw err(401,"Sign in to continue");
   const url=safeUrl(row.externalUrl);if(!url)throw err(404,"Link unavailable");return {url}
  }
+ if(input.action==="recording"){
+  const row=await db.webinar.findFirst({where:{...eligible(audience),publicId:input.publicId},select:{access:true,eventState:true,recordingUrl:true}});
+  if(!row)throw err(404,"Webinar unavailable");
+  if(row.access!=="OPEN"&&!authenticated)throw err(401,"Sign in to continue");
+  const url=row.eventState==="COMPLETED"&&safeUrl(row.recordingUrl);if(!url)throw err(409,"Recording unavailable");return {url}
+ }
  if(!authenticated)throw err(401,"Sign in to continue");
  if(input.action==="practice"){
   const q=await db.practiceQuestion.findFirst({where:{publicId:input.publicId,lesson:lesson(audience)},select:{kind:true,choices:true,answer:true,tolerance:true,explanation:true}});
   if(!q)throw err(404,"Question unavailable");return {correct:validateAnswer(q,input.answer),explanation:q.explanation}
  }
- if(!["register","join","recording"].includes(input.action))throw err(400,"Invalid action");
+ if(!["register","join"].includes(input.action))throw err(400,"Invalid action");
  return db.$transaction(async tx=>{
-  const row=await tx.webinar.findFirst({where:{...eligible(audience),publicId:input.publicId},select:{id:true,startsAt:true,endsAt:true,eventState:true,meetingUrl:true,recordingUrl:true}});
+  const row=await tx.webinar.findFirst({where:{...eligible(audience),publicId:input.publicId},select:{id:true,startsAt:true,endsAt:true,eventState:true,meetingUrl:true}});
   if(!row)throw err(404,"Webinar unavailable");
-  if(input.action==="recording"){const url=row.eventState==="COMPLETED"&&safeUrl(row.recordingUrl);if(!url)throw err(409,"Recording unavailable");return {url}}
   const active=row.endsAt&&row.endsAt>now&&row.startsAt&&["SCHEDULED","LIVE"].includes(row.eventState);
   if(!active)throw err(409,"Registration or joining is unavailable");
   if(input.action==="register"){
