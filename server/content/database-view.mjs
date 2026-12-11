@@ -59,10 +59,10 @@ export async function databaseView(db,path,q="",type="",page=1,event="",category
   const suggestions=await related(tx,s,record,audience);
   if(s==="learn"){
    const modules=await courseModules(tx,record,audience);
-   const body=allowed?await model.findFirst({where,select:{markdown:true}}):null;
-   return {kind:"course",title:record.title,summary:record.summary,intro:"",introMarkdown:body?.markdown,modules,related:suggestions,canonical}
+   const body=allowed?await model.findFirst({where,select:{markdown:true,attachments:{where:{asset:{audience},...(!authenticated&&record.access!=="OPEN"?{presentation:"DOWNLOAD"}:{})},select:attachmentSelect()}}}):null;
+   return {kind:"course",title:record.title,summary:record.summary,intro:"",introMarkdown:body?.markdown,attachments:body?.attachments||[],authenticated,modules,related:suggestions,canonical}
   }
-  const body=allowed?await model.findFirst({where,select:{markdown:true,attachments:{where:{asset:{audience}},select:attachmentSelect()},...(s==="projects"?{suggestedApproach:true}:{})}}):null;
+  const body=allowed?await model.findFirst({where,select:{markdown:true,attachments:{where:{asset:{audience},...(!authenticated&&record.access!=="OPEN"?{presentation:"DOWNLOAD"}:{})},select:attachmentSelect()},...(s==="projects"?{suggestedApproach:true}:{})}}):null;
   const publicAttachments=s==="resources"&&!allowed?await model.findFirst({where,select:{attachments:{where:{asset:{audience}},select:attachmentSelect()}}}):null;
   const resource=s==="resources"?await model.findFirst({where,select:{externalUrl:true}}):null;
   const webinar=s==="webinars"?await model.findFirst({where,select:{meetingUrl:true,recordingUrl:true}}):null;
