@@ -1,4 +1,5 @@
 import test,{after} from "node:test";import assert from "node:assert/strict";import {PrismaClient} from "@prisma/client";import {contentIds} from "../server/content/content-ids.mjs";import {createDraft,applyPublication,publishedHome,discoverSection,readPublished,validatePackage} from "../server/content/publication.mjs";
+import {addModule,addLesson,publishLesson,publishModule} from "../server/content/curriculum.mjs";
 const db=new PrismaClient(),sections=["learn","articles","careers","projects","webinars","resources"];after(()=>db.$disconnect());
 const pkg=(title,extra={})=>({title,slug:title.toLowerCase().replaceAll(" ","-"),summary:"Synthetic metadata for database integration",markdown:"# Learning\n\nReference Markdown only.",categories:["Example"],...extra});
 const sample={};
@@ -7,6 +8,7 @@ test("real PostgreSQL: independently persisted six systems, isolated publication
   const input=pkg("Sample "+section,section==="webinars"?{eventState:"SCHEDULED",startsAt:"2030-01-01T10:00:00Z",endsAt:"2030-01-01T11:00:00Z",timeZone:"Asia/Kolkata",meetingUrl:"https://example.invalid/private-meeting"}:{});
   const draft=await createDraft(db,section,input,"REFERENCE");sample[section]={draft,input};
   assert.equal((await discoverSection(db,section,"REFERENCE")).total,0);
+  if(section==="learn"){const module=await addModule(db,draft.publicId,"REFERENCE",{title:"Foundation",position:0});const lesson=await addLesson(db,draft.publicId,module.id,"REFERENCE",{...pkg("Intro lesson"),position:0});await publishLesson(db,draft.publicId,lesson.publicId,"REFERENCE",1);await publishModule(db,draft.publicId,module.id,"REFERENCE")}
   await applyPublication(db,section,draft.publicId,1,input,"REFERENCE","publish");
   assert.equal((await discoverSection(db,section,"REFERENCE","sample","Example")).total,1);
   assert.equal((await discoverSection(db,section,"REVIEWED")).total,0);
@@ -35,7 +37,7 @@ test("native UUID constraints, immutable identity and reference audience",async(
 });
 test("relational curriculum prevents cross-audience and cross-course leakage; participant uniqueness",async()=>{
  const course=await db.course.findFirst({where:{audience:"REFERENCE"}}),other=await db.course.create({data:{...contentIds(),...pkg("Other course"),audience:"REVIEWED"}});
- const module=await db.courseModule.create({data:{id:contentIds().id,courseId:course.id,title:"Module",position:0,status:"PUBLISHED"}});
+ const module=await db.courseModule.create({data:{id:contentIds().id,courseId:course.id,title:"Module",position:1,status:"PUBLISHED"}});
  const otherModule=await db.courseModule.create({data:{id:contentIds().id,courseId:other.id,title:"Other module",position:0}});
  const lesson=await db.lesson.create({data:{...contentIds(),...pkg("Example lesson"),audience:"REFERENCE",moduleId:module.id,position:0,access:"AUTHENTICATED"}});
  await assert.rejects(db.lesson.update({where:{id:lesson.id},data:{moduleId:otherModule.id}}));

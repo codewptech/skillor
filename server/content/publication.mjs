@@ -36,7 +36,7 @@ function scope(audience){if(!["REFERENCE","REVIEWED"].includes(audience))throw n
 export async function createDraft(db,section,input,audience){const data=validatePackage(section,input);return delegate(db,section).create({data:{...contentIds(),...data,audience:scope(audience)},select:{publicId:true,revision:true,status:true}})}
 export async function applyPublication(db,section,publicId,expectedRevision,input,audience,action){
  if(!publicUuid(publicId)||!Number.isSafeInteger(expectedRevision)||expectedRevision<1||!["publish","archive"].includes(action))throw new TypeError("Invalid publication request");
- const model=delegate(db,section),where={publicId,audience:scope(audience),revision:expectedRevision};
+ const model=delegate(db,section),where={publicId,audience:scope(audience),revision:expectedRevision,...(section==="learn"&&action==="publish"?{modules:{some:{status:"PUBLISHED",lessons:{some:{status:"PUBLISHED",audience}}}}}:{})};
  const data=action==="publish"?{...validatePackage(section,input),status:"PUBLISHED",publishedAt:new Date(),revision:{increment:1}}:{status:"ARCHIVED",revision:{increment:1}};
  const res=await model.updateMany({where,data});if(res.count!==1)throw new Error("Publication conflict or missing record; no update applied");
  return {publicId,revision:expectedRevision+1,status:data.status}

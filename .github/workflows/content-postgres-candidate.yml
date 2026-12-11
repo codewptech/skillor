@@ -25,6 +25,13 @@ jobs:
       DATABASE_URL: postgresql://skillor_test:synthetic_test_only@127.0.0.1:5432/skillor_test
       DIRECT_URL: postgresql://skillor_test:synthetic_test_only@127.0.0.1:5432/skillor_test
       NUXT_TELEMETRY_DISABLED: "1"
+      NUXT_AUTH0_DOMAIN: issuer.example.invalid
+      NUXT_AUTH0_CLIENT_ID: review-ci
+      NUXT_AUTH0_CLIENT_SECRET: synthetic-not-live
+      NUXT_AUTH0_SESSION_SECRET: synthetic-only-session-secret-with-over-32-bytes
+      NUXT_AUTH0_APP_BASE_URL: http://127.0.0.1:3000
+      NITRO_HOST: 127.0.0.1
+      NITRO_PORT: "3000"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -37,3 +44,7 @@ jobs:
       - run: npm exec --no -- prisma migrate deploy
       - run: npm exec --no -- prisma generate
       - run: node --test tests/content-postgres.integration.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm exec --no -- playwright install --with-deps chromium
+      - run: node tests/content-postgres-runtime.verify.mjs
