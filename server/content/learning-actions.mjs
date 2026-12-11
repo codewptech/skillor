@@ -50,11 +50,21 @@ export async function learningAction(db,audience,subject,input,now=new Date()){
  },{isolationLevel:"Serializable"})
 }
 export function publicPracticeSelect(){return {publicId:true,kind:true,prompt:true,stimulus:true,choices:true}}
-export function attachmentSelect(){return {publicId:true,label:true,asset:{select:{fileName:true,mimeType:true,size:true}}}}
+export function attachmentSelect(){return {publicId:true,label:true,presentation:true,description:true,asset:{select:{fileName:true,mimeType:true,size:true}}}}
 export const attachmentParents=["article","career","project","webinar","resource","course","lesson"];
 export async function resolveDownload(db,audience,subject,publicId){
  if(!subject)throw err(401,"Sign in to download");
  if(!id4(publicId))throw err(404,"File unavailable");
  const row=await db.mediaAttachment.findFirst({where:{publicId,asset:{audience},OR:attachmentParents.map(p=>({[p]:p==="lesson"?lesson(audience):eligible(audience)}))},select:{asset:{select:{storageKey:true,fileName:true,mimeType:true,size:true,sha256:true}}}});
  if(!row)throw err(404,"File unavailable");return row.asset
+}
+
+export async function resolveInlineMedia(db,audience,subject,publicId){
+ if(!id4(publicId))throw err(404,"Media unavailable");
+ const authenticated=typeof subject==="string"&&subject.length>0;
+ const row=await db.mediaAttachment.findFirst({where:{publicId,presentation:{in:["IMAGE","VIDEO"]},asset:{audience},OR:attachmentParents.map(p=>({[p]:{...(p==="lesson"?lesson(audience):eligible(audience)),...(!authenticated?{access:"OPEN"}:{})}}))},select:{presentation:true,description:true,asset:{select:{storageKey:true,fileName:true,mimeType:true,size:true,sha256:true}}}});
+ if(!row)throw err(404,"Media unavailable");
+ const allowed=row.presentation==="IMAGE"?["image/png","image/jpeg","image/webp"]:["video/mp4","video/webm"];
+ if(!allowed.includes(row.asset.mimeType)||!row.description?.trim())throw err(404,"Media unavailable");
+ return row.asset
 }

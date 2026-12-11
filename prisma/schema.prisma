@@ -265,12 +265,19 @@ model MediaAsset {
   @@unique([audience, sha256])
   @@unique([audience, storageKey])
 }
+enum MediaPresentation {
+  DOWNLOAD
+  IMAGE
+  VIDEO
+}
 model MediaAttachment {
   id String @id @db.Uuid
   publicId String @unique @db.Uuid
   assetId String @db.Uuid
   asset MediaAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
   label String
+  presentation MediaPresentation @default(DOWNLOAD)
+  description String? @db.Text
   articleId String? @db.Uuid
   article Article? @relation(fields: [articleId], references: [id], onDelete: Restrict)
   careerId String? @db.Uuid

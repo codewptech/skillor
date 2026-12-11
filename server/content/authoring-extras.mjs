@@ -50,6 +50,8 @@ const signatures={
  ".jpg":{mime:"image/jpeg",valid:b=>b.length>3&&b[0]===255&&b[1]===216&&b[2]===255},
  ".jpeg":{mime:"image/jpeg",valid:b=>b.length>3&&b[0]===255&&b[1]===216&&b[2]===255},
  ".webp":{mime:"image/webp",valid:b=>b.length>12&&b.subarray(0,4).toString()==="RIFF"&&b.subarray(8,12).toString()==="WEBP"},
+ ".mp4":{mime:"video/mp4",valid:b=>b.length>=24&&b.subarray(4,8).toString()==="ftyp"},
+ ".webm":{mime:"video/webm",valid:b=>b.length>=16&&b.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))},
  ".csv":{mime:"text/csv",valid:b=>{try{return !new TextDecoder("utf-8",{fatal:true}).decode(b).includes("\0")}catch{return false}}},
  ".txt":{mime:"text/plain",valid:b=>{try{return !new TextDecoder("utf-8",{fatal:true}).decode(b).includes("\0")}catch{return false}}},
  // Office packages remain pending archive/content validation under D015. Do not serve arbitrary ZIP or executable files.
@@ -60,9 +62,11 @@ export function validateReferenceFile(name,bytes){
  if(!type||!type.valid(bytes))throw TypeError("Unsupported or invalid file type");
  return {fileName:name,mimeType:type.mime,size:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")}
 }
-export async function importReferenceAttachment(db,root,section,parentPublicId,expectedRevision,label,name,bytes){
+export async function importReferenceAttachment(db,root,section,parentPublicId,expectedRevision,label,name,bytes,presentation="DOWNLOAD",description=null){
  if(!Object.hasOwn(parentModels,section)||!uuid(parentPublicId)||int(expectedRevision)<1||!isAbsolute(root))throw TypeError("Invalid attachment target");
  const metadata=validateReferenceFile(name,bytes),storageKey=metadata.sha256,caption=text(label,200),directory=await realpath(root),mode=await stat(directory);
+ if(!["DOWNLOAD","IMAGE","VIDEO"].includes(presentation))throw TypeError("Invalid presentation");
+ if(presentation!=="DOWNLOAD"){description=text(description,10000);if(presentation==="IMAGE"&&!["image/png","image/jpeg","image/webp"].includes(metadata.mimeType)||presentation==="VIDEO"&&!["video/mp4","video/webm"].includes(metadata.mimeType))throw TypeError("Presentation does not match file format")}
  if(!mode.isDirectory()||(mode.mode&0o077)!==0)throw Error("Reference media directory must be private (0700)");
  // Immutable content-addressed bytes. No overwriting, symlink following or public-folder fallback.
  const path=join(directory,storageKey);
@@ -74,9 +78,9 @@ export async function importReferenceAttachment(db,root,section,parentPublicId,e
   if(!parent)throw Error("Parent revision conflict or unavailable");
   let asset=await tx.mediaAsset.findUnique({where:{audience_sha256:{audience:"REFERENCE",sha256:storageKey}}});
   if(!asset)asset=await tx.mediaAsset.create({data:{id:contentIds().id,audience:"REFERENCE",storageKey,...metadata}});
-  const attached=await tx.mediaAttachment.findFirst({where:{[field]:parent.id,assetId:asset.id,label:caption},select:{publicId:true}});
+  const attached=await tx.mediaAttachment.findFirst({where:{[field]:parent.id,assetId:asset.id,label:caption,presentation,description},select:{publicId:true}});
   if(attached)return {...attached,revision:expectedRevision,reused:true};
-  const row=await tx.mediaAttachment.create({data:{...contentIds(),assetId:asset.id,[field]:parent.id,label:caption},select:{publicId:true}});
+  const row=await tx.mediaAttachment.create({data:{...contentIds(),assetId:asset.id,[field]:parent.id,label:caption,presentation,description},select:{publicId:true}});
   const update=await tx[model].updateMany({where:{id:parent.id,revision:expectedRevision},data:{revision:{increment:1}}});if(update.count!==1)throw Error("Parent revision conflict");
   return {...row,revision:expectedRevision+1,reused:false}
  },{isolationLevel:"Serializable"})
