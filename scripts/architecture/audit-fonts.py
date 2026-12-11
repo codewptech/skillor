@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail closed unless the checked-in WOFF2 faces match the approved official release archives."""
 from pathlib import Path
-from hashlib import sha256
+from hashlib import sha256, sha1
 from io import BytesIO
 import json
 from urllib.request import Request, urlopen
@@ -17,12 +17,14 @@ FAMILIES = [
 def digest(data):
     return sha256(data).hexdigest()
 
+expected = {x['family']: x for x in json.loads(Path('docs/engineering/font-provenance.json').read_text())['families']}
 evidence = []
 for family, version, url, folder, stem, weight in FAMILIES:
     request = Request(url, headers={"User-Agent": "Skillor-architecture-verification"})
     with urlopen(request, timeout=120) as response:
         archive = response.read(100 * 1024 * 1024 + 1)
     assert len(archive) <= 100 * 1024 * 1024, "Unexpected archive size"
+    assert digest(archive) == expected[family]['archiveSha256'], 'Upstream archive checksum changed'
     with ZipFile(BytesIO(archive)) as z:
         originals = {}
         for entry in z.infolist():
@@ -33,6 +35,8 @@ for family, version, url, folder, stem, weight in FAMILIES:
             data = path.read_bytes()
             checksum = digest(data)
             assert data[:4] == b"wOF2", f"{path}: not a WOFF2 file"
+            pinned = next(f for f in expected[family]['faces'] if f['path'] == str(path))
+            assert checksum == pinned['sha256'], f'{path}: pinned binary changed'
             assert checksum in originals, f"{path}: no exact upstream WOFF2 match"
             with TTFont(BytesIO(data)) as font:
                 assert font.flavor == "woff2"
@@ -46,7 +50,9 @@ for family, version, url, folder, stem, weight in FAMILIES:
                 evidence.append({"path": str(path), "family": actual_family, "upstreamRelease": version,
                     "archiveSha256": digest(archive), "upstreamMember": originals[checksum], "sha256": checksum,
                     "fontVersion": names.getDebugName(5), "axes": axes, "italic": italic})
-        license_text = (folder / "LICENSE.txt").read_text(encoding="utf-8")
+        license_bytes = (folder / "LICENSE.txt").read_bytes()
+        assert sha1(("blob " + str(len(license_bytes)) + "\0").encode() + license_bytes).hexdigest() == expected[family]["licenseGitBlob"], "Original upstream licence bytes changed"
+        license_text = license_bytes.decode("utf-8")
         assert "SIL OPEN FONT LICENSE" in license_text.upper() and "1.1" in license_text, f"{family}: missing OFL licence"
 assert len(evidence) == 4
 Path("/tmp/skillor-font-evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")

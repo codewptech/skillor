@@ -1,0 +1,48 @@
+{
+  "verifiedFromRun": 48753387847,
+  "verifiedAt": "2026-12-11",
+  "families": [
+    {
+      "family": "Inter",
+      "release": "4.1",
+      "internalVersion": "Version 4.001;git-9221beed3",
+      "archive": "Inter-4.1.zip",
+      "archiveSha256": "9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e",
+      "licenseUpstream": "rsms/inter@v4.1:LICENSE.txt",
+      "licenseGitBlob": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea",
+      "faces": [
+        {
+          "path": "public/fonts/inter/inter-variable.woff2",
+          "member": "web/InterVariable.woff2",
+          "sha256": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3"
+        },
+        {
+          "path": "public/fonts/inter/inter-variable-italic.woff2",
+          "member": "web/InterVariable-Italic.woff2",
+          "sha256": "e564f652916db6c139570fefb9524a77c4d48f30c92928de9db19b6b5c7a262a"
+        }
+      ]
+    },
+    {
+      "family": "Source Serif 4",
+      "release": "4.005R",
+      "internalVersion": "Version 4.005;hotconv 1.1.0;makeotfexe 2.6.0",
+      "archive": "source-serif-4.005_WOFF2.zip",
+      "archiveSha256": "af10e80dcd2296748b04cb9917db9f7ba0ae65101165fd2f0c16b9812d9abd28",
+      "licenseUpstream": "adobe-fonts/source-serif@4.005R:LICENSE.md",
+      "licenseGitBlob": "ebe298c6b488d68a43ec9b60155fb6b862a46bc1",
+      "faces": [
+        {
+          "path": "public/fonts/source-serif-4/source-serif-4-variable.woff2",
+          "member": "source-serif-4.005_WOFF2/VAR/SourceSerif4Variable-Roman.ttf.woff2",
+          "sha256": "940a76eda1388de39d38c8e7a79bf6ea058a387faee0a9f33c8d25c6ba05e1be"
+        },
+        {
+          "path": "public/fonts/source-serif-4/source-serif-4-variable-italic.woff2",
+          "member": "source-serif-4.005_WOFF2/VAR/SourceSerif4Variable-Italic.ttf.woff2",
+          "sha256": "9d28b5749a1ad096a295cb607c521bd1af4cd9979b6f37332daf70143149fb44"
+        }
+      ]
+    }
+  ]
+}
