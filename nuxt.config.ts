@@ -5,6 +5,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     contentSource: "reference",
     contentAudience: "",
+    referenceMediaRoot: "",
     public: { reviewProfile: "combined", reviewRevision: "", reviewSource: "" },
     auth0: { domain: "", clientId: "", clientSecret: "", sessionSecret: "", appBaseUrl: "" },
   },

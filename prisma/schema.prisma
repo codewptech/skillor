@@ -67,6 +67,7 @@ model Article {
   editorialType String?
   author String?
   @@index([audience, status, publishedAt])
+  attachments MediaAttachment[]
 }
 
 model CareerGuide {
@@ -86,6 +87,7 @@ model CareerGuide {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
   @@index([audience, status, publishedAt])
+  attachments MediaAttachment[]
 }
 
 model Project {
@@ -106,6 +108,7 @@ model Project {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
   suggestedApproach String? @db.Text
   @@index([audience, status, publishedAt])
+  attachments MediaAttachment[]
 }
 
 model Webinar {
@@ -133,6 +136,7 @@ model Webinar {
   recordingUrl String?
   participants WebinarParticipant[]
   @@index([audience, status, publishedAt])
+  attachments MediaAttachment[]
 }
 
 model Resource {
@@ -154,6 +158,7 @@ model Resource {
   externalUrl String?
   fileLabel String?
   @@index([audience, status, publishedAt])
+  attachments MediaAttachment[]
 }
 
 model Course {
@@ -174,6 +179,7 @@ model Course {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
   modules CourseModule[]
   @@index([audience, status, publishedAt])
+  attachments MediaAttachment[]
 }
 
 model Lesson {
@@ -196,6 +202,8 @@ model Lesson {
   module CourseModule @relation(fields: [moduleId], references: [id], onDelete: Restrict)
   position Int
   notes String? @db.Text
+  practice PracticeQuestion[]
+  attachments MediaAttachment[]
   @@index([audience, status, publishedAt])
   @@unique([moduleId, position])
   @@index([moduleId, status, position])
@@ -223,4 +231,58 @@ model WebinarParticipant {
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
   registeredAt DateTime @default(now()) @db.Timestamptz(3)
   @@unique([webinarId, userId])
+}
+
+enum PracticeKind {
+  SINGLE
+  MULTIPLE
+  NUMERIC
+}
+model PracticeQuestion {
+  id String @id @db.Uuid
+  publicId String @unique @db.Uuid
+  lessonId String @db.Uuid
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+  position Int
+  kind PracticeKind
+  prompt String @db.Text
+  stimulus String? @db.Text
+  choices Json
+  answer Json
+  tolerance Float @default(0)
+  explanation String @db.Text
+  @@unique([lessonId, position])
+}
+model MediaAsset {
+  id String @id @db.Uuid
+  audience ContentAudience
+  storageKey String
+  fileName String
+  mimeType String
+  size Int
+  sha256 String
+  attachments MediaAttachment[]
+  @@unique([audience, sha256])
+  @@unique([audience, storageKey])
+}
+model MediaAttachment {
+  id String @id @db.Uuid
+  publicId String @unique @db.Uuid
+  assetId String @db.Uuid
+  asset MediaAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  label String
+  articleId String? @db.Uuid
+  article Article? @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  careerId String? @db.Uuid
+  career CareerGuide? @relation(fields: [careerId], references: [id], onDelete: Restrict)
+  projectId String? @db.Uuid
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  webinarId String? @db.Uuid
+  webinar Webinar? @relation(fields: [webinarId], references: [id], onDelete: Restrict)
+  resourceId String? @db.Uuid
+  resource Resource? @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  courseId String? @db.Uuid
+  course Course? @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  lessonId String? @db.Uuid
+  lesson Lesson? @relation(fields: [lessonId], references: [id], onDelete: Restrict)
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type {ReferenceLesson} from "../../../shared/reference-view";
+import LearningActions from "./LearningActions.vue";import PracticePanel from "./PracticePanel.vue";
 import EducationalMarkdown from "./EducationalMarkdown.vue";import SignInPrompt from "./SignInPrompt.vue";
 import Curriculum from "./Curriculum.vue";import ExperienceIcon from "./ExperienceIcon.vue";import ReferenceBlocks from "./ReferenceBlocks.vue";
 const props=defineProps<{view:ReferenceLesson}>();
@@ -14,7 +15,7 @@ function close(){if(window.matchMedia("(min-width:1024px)").matches){desktopColl
   <div class="lesson-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><NuxtLink to="/learn">Learn</NuxtLink><ExperienceIcon name="chevron" :size="14"/></li><li><NuxtLink :to="view.coursePath">{{view.courseTitle}}</NuxtLink><ExperienceIcon name="chevron" :size="14"/></li><li aria-current="page">{{view.title}}</li></ol></nav><p class="eyebrow">{{view.moduleTitle}}</p><h1>{{view.title}}</h1><p class="page-lead">{{view.summary}}</p>
     <SignInPrompt v-if="view.requiresSignIn" :return-to="view.canonical" :available="view.signInAvailable"/>
     <template v-else><div v-if="view.notes?.length||view.notesMarkdown" class="lesson-panels" aria-label="Lesson content"><button type="button" :aria-pressed="!notesOpen" @click="notesOpen=false">Overview</button><button type="button" :aria-pressed="notesOpen" @click="notesOpen=true">Notes</button></div>
-    <article class="lesson-prose"><template v-if="notesOpen&&view.notesMarkdown"><h2>Notes</h2><EducationalMarkdown :value="view.notesMarkdown"/></template><template v-else-if="notesOpen&&view.notes?.length"><h2>Notes</h2><ul><li v-for="note in view.notes" :key="note">{{note}}</li></ul></template><EducationalMarkdown v-else-if="view.markdown" :value="view.markdown"/><ReferenceBlocks v-else :blocks="view.body||[]"/></article></template>
+    <article class="lesson-prose"><template v-if="notesOpen&&view.notesMarkdown"><h2>Notes</h2><EducationalMarkdown :value="view.notesMarkdown"/></template><template v-else-if="notesOpen&&view.notes?.length"><h2>Notes</h2><ul><li v-for="note in view.notes" :key="note">{{note}}</li></ul></template><EducationalMarkdown v-else-if="view.markdown" :value="view.markdown"/><ReferenceBlocks v-else :blocks="view.body||[]"/></article><LearningActions :canonical="view.canonical" :attachments="view.attachments" :authenticated="view.authenticated"/><PracticePanel :questions="view.practice||[]" :available="!!view.practiceAvailable" :authenticated="view.authenticated" :canonical="view.canonical"/></template>
     <nav class="lesson-adjacent" aria-label="Lesson navigation"><NuxtLink v-if="view.previous" :to="view.previous.to" class="button button-secondary"><ExperienceIcon name="back" :size="20"/>Previous lesson</NuxtLink><span v-else/><NuxtLink v-if="view.next" :to="view.next.to" class="button button-primary">Next lesson<ExperienceIcon name="arrow" :size="20"/></NuxtLink></nav>
   </div></div>
 </div></template>

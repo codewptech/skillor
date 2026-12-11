@@ -1,3 +1,4 @@
+import {publicPracticeSelect,attachmentSelect} from "./learning-actions.mjs";
 import {publishedHome} from "./publication.mjs";
 const systems={learn:"courses",articles:"articles",careers:"careers",projects:"projects",webinars:"webinars",resources:"resources"};
 const delegates={learn:"course",articles:"article",careers:"careerGuide",projects:"project",webinars:"webinar",resources:"resource"};
@@ -59,8 +60,11 @@ export async function databaseView(db,path,q="",type="",page=1,event="",category
    const body=allowed?await model.findFirst({where,select:{markdown:true}}):null;
    return {kind:"course",title:record.title,summary:record.summary,intro:"",introMarkdown:body?.markdown,modules,related:suggestions,canonical}
   }
-  const body=allowed?await model.findFirst({where,select:{markdown:true}}):null;
-  return {kind:"detail",section:s,system:systems[s],title:record.title,summary:record.summary,blocks:[],markdown:body?.markdown,requiresSignIn:!allowed,signInAvailable:true,related:suggestions,canonical,databaseContent:true,
+  const body=allowed?await model.findFirst({where,select:{markdown:true,attachments:{where:{asset:{audience}},select:attachmentSelect()},...(s==="projects"?{suggestedApproach:true}:{})}}):null;
+  const resource=s==="resources"?await model.findFirst({where,select:{externalUrl:true}}):null;
+  const webinar=s==="webinars"?await model.findFirst({where,select:{meetingUrl:true,recordingUrl:true}}):null;
+  const actions=s==="webinars"?[...(record.endsAt&&record.endsAt>now&&["SCHEDULED","LIVE"].includes(record.eventState)?[{action:"register",label:"Register for webinar"},{action:"join",label:"Join session"}]:[]),...(record.eventState==="COMPLETED"&&webinar?.recordingUrl?[{action:"recording",label:"Watch recording"}]:[])]:s==="resources"&&resource?.externalUrl?[{action:"resource-open",label:"Open resource"}]:[];
+  return {kind:"detail",section:s,system:systems[s],title:record.title,summary:record.summary,blocks:[],markdown:body?.markdown,requiresSignIn:!allowed,signInAvailable:true,related:suggestions,canonical,databaseContent:true,publicId:record.publicId,authenticated,actions,attachments:body?.attachments||[],suggestedApproach:body?.suggestedApproach||undefined,
    ...(s==="webinars"?{webinar:{startsAt:record.startsAt?.toISOString(),endsAt:record.endsAt?.toISOString(),timeZone:record.timeZone,eventState:record.eventState,speaker:record.speaker}}:{})}
  }
  if(s!=="learn"||parts.length!==6||parts[3]!=="lessons"||!publicId(parts[4])||!slug(parts[5]))return;
@@ -68,7 +72,9 @@ export async function databaseView(db,path,q="",type="",page=1,event="",category
  const lesson=lessons[idx],module=modules.find(m=>m.lessons.includes(lesson)),lessonMeta=await tx.lesson.findFirst({where:{...lessonWhere(audience),publicId:lesson.publicId,module:{status:"PUBLISHED",courseId:record.id,course:state(audience)}},select:{id:true,access:true}});
  if(!lessonMeta)return;
  const canRead=lessonMeta.access==="OPEN"||authenticated===true;
- const body=canRead?await tx.lesson.findUnique({where:{id:lessonMeta.id},select:{markdown:true,notes:true}}):null;
- return {kind:"lesson",title:lesson.title,summary:lesson.summary,courseTitle:record.title,coursePath:canonical,modules,moduleTitle:module.title,markdown:body?.markdown,notesMarkdown:body?.notes||undefined,previous:lessons[idx-1],next:lessons[idx+1],canonical:lesson.to,requiresSignIn:!canRead,signInAvailable:true}
+ const body=canRead?await tx.lesson.findUnique({where:{id:lessonMeta.id},select:{markdown:true,notes:true,attachments:{where:{asset:{audience}},select:attachmentSelect()}}}):null;
+ const practice=authenticated===true?await tx.practiceQuestion.findMany({where:{lessonId:lessonMeta.id},orderBy:{position:"asc"},select:publicPracticeSelect(),take:100}):[];
+ const practiceAvailable=await tx.practiceQuestion.count({where:{lessonId:lessonMeta.id}})>0;
+ return {kind:"lesson",title:lesson.title,summary:lesson.summary,courseTitle:record.title,coursePath:canonical,modules,moduleTitle:module.title,markdown:body?.markdown,notesMarkdown:body?.notes||undefined,attachments:body?.attachments||[],practice,practiceAvailable,authenticated,previous:lessons[idx-1],next:lessons[idx+1],canonical:lesson.to,requiresSignIn:!canRead,signInAvailable:true}
  },{isolationLevel:"RepeatableRead",timeout:10000})
 }
