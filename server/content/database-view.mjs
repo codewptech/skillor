@@ -15,7 +15,7 @@ const filterAliases={article:"articles",course:"courses",career:"careers",projec
 const selectModule={title:true,lessons:{select:meta,orderBy:{position:"asc"}}};
 function state(audience){return {audience,status:"PUBLISHED"}}
 function lessonWhere(audience){return {...state(audience),module:{status:"PUBLISHED",course:state(audience)}}}
-function wordsWhere(query){return {AND:query.trim().split(/\s+/).filter(Boolean).slice(0,10).map(w=>({OR:[{title:{contains:w,mode:"insensitive"}},{summary:{contains:w,mode:"insensitive"}}]}))}}
+function wordsWhere(query){return {AND:query.trim().split(/\s+/).filter(Boolean).slice(0,10).map(w=>({OR:[{title:{contains:w,mode:"insensitive"}},{summary:{contains:w,mode:"insensitive"}},{categories:{has:w}},{tags:{has:w}}]}))}}
 function lessonSelect(){return {...meta,module:{select:{course:{select:{publicId:true,slug:true,title:true}}}}}}
 const orderBy=[{publishedAt:"desc"},{publicId:"asc"}];
 function eligibleEvent(event,now){if(event==="upcoming")return {eventState:"SCHEDULED",startsAt:{gte:now},endsAt:{gt:now}};if(event==="past")return {eventState:"COMPLETED"};return {}}

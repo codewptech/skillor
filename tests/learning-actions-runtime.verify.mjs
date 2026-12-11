@@ -33,15 +33,17 @@ try{
  proc=spawn(process.execPath,["--import","./tests/fixtures/synthetic-oidc.mjs",".output/server/index.mjs"],{env:{...process.env,NUXT_AUTH0_CLIENT_ID:"synthetic-sde02",NUXT_CONTENT_SOURCE:"database",NUXT_CONTENT_AUDIENCE:"REFERENCE",NUXT_REFERENCE_MEDIA_ROOT:root},stdio:"inherit"});ended=once(proc,"exit");
  for(let i=0;i<120;i++){if(proc.exitCode!==null)throw Error("Server exited");if(await fetch(origin+"/api/v1/health").then(r=>r.ok,()=>false))break;if(i===119)throw Error("Server not ready");await sleep(500)}
  const guest=client(),student=client();
- assert.deepEqual(await (await guest("/api/v1/content-account")).json(),{available:true,authenticated:false});
+ assert.deepEqual(await (await guest("/api/v1/content-account")).json(),{available:true,reference:true,authenticated:false});
  assert.equal((await action(guest,{action:"practice",publicId:questions[0].publicId,answer:[1],authenticated:true})).status,401);
  assert.equal((await action(guest,{action:"register",publicId:webinar})).status,401);
  assert.equal((await guest("/api/v1/download/"+attachment.publicId)).status,401);
+ const resourceView=await (await api(guest,"/resources/"+resource+"/action-resource")).json();assert.equal(resourceView.markdown,undefined);assert.equal(resourceView.attachments[0].publicId,attachment.publicId);assert.equal(resourceView.attachments[0].asset.size,data.length);assert.ok(!JSON.stringify(resourceView).includes(sha));assert.ok(!JSON.stringify(resourceView).includes("protected-resource"));
+ const directory=await (await api(guest,"/resources")).json();const card=directory.items.find(x=>x.to.includes(resource));assert.equal(card.files[0].fileName,"reference.csv");assert.equal(card.files[0].size,data.length);assert.ok(!JSON.stringify(card).includes(sha));
  const guestView=await (await api(guest,path)).json();assert.equal(guestView.requiresSignIn,true);assert.equal(guestView.markdown,undefined);assert.deepEqual(guestView.practice,[]);assert.ok(!JSON.stringify(guestView).includes("PRIVATE_EXPLANATION"));
  const login=await student("/auth/login?"+new URLSearchParams({returnTo:path}));assert.equal(login.status,302);
  const challenge=new URL(login.headers.get("location")).searchParams.get("code_challenge");assert.ok(challenge);
  const callback=await student("/auth/callback?code="+encodeURIComponent(challenge));assert.equal(callback.status,302);assert.equal(callback.headers.get("location"),origin+path);
- assert.deepEqual(await (await student("/api/v1/content-account")).json(),{available:true,authenticated:true});
+ assert.deepEqual(await (await student("/api/v1/content-account")).json(),{available:true,reference:true,authenticated:true});
  const signed=await (await api(student,path)).json();assert.equal(signed.requiresSignIn,false);assert.equal(signed.markdown,"PRIVATE_ACTION_LESSON");assert.equal(signed.practice.length,3);assert.ok(!JSON.stringify(signed.practice).includes("PRIVATE_EXPLANATION"));assert.ok(signed.practice.every(q=>!Object.hasOwn(q,"answer")));
  assert.equal((await action(student,{action:"practice",publicId:questions[0].publicId,answer:[1]},"https://evil.invalid")).status,403);
  for(const [i,value] of [[0,[1]],[1,[2,0]],[2,25.005]]){const response=await action(student,{action:"practice",publicId:questions[i].publicId,answer:value});assert.equal(response.status,200);assert.deepEqual(await response.json(),{correct:true,explanation:"PRIVATE_EXPLANATION_"+i})}

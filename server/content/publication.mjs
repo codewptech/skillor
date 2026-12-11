@@ -58,7 +58,7 @@ export async function publishedHome(db,audience,now=new Date(),limit=3){
 export async function discoverSection(db,section,audience,query="",category="",page=1,limit=6){
  if(typeof query!=="string"||query.length>200||typeof category!=="string"||category.length>100||!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(limit)||limit<1||limit>30||page>10000)throw new TypeError("Invalid discovery request");
  const words=query.trim().split(/\s+/).filter(Boolean).slice(0,10);
- const where={...published(audience),...(category?{categories:{has:category}}:{}),AND:words.map(word=>({OR:[{title:{contains:word,mode:"insensitive"}},{summary:{contains:word,mode:"insensitive"}}]}))};
+ const where={...published(audience),...(category?{categories:{has:category}}:{}),AND:words.map(word=>({OR:[{title:{contains:word,mode:"insensitive"}},{summary:{contains:word,mode:"insensitive"}},{categories:{has:word}},{tags:{has:word}}]}))};
  const model=delegate(db,section);const [total,rows]=await Promise.all([model.count({where}),model.findMany({where,take:limit,skip:(page-1)*limit,orderBy:[{publishedAt:"desc"},{publicId:"asc"}],select:{...safeFields,...publicCardFields(section,audience)}})]);
  return {total,items:rows.map(row=>card(section,row))}
 }
