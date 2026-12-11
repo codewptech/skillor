@@ -1,5 +1,6 @@
 // D005 candidate service. No HTTP write endpoint, no production database migration.
 // The caller is an authorized local operator. REFERENCE is deliberately immutable.
+import {publicCardFields,formatCardMeta} from "./card-metadata.mjs";
 import {contentIds} from "./content-ids.mjs";
 const domains=Object.freeze({articles:"article",careers:"careerGuide",projects:"project",webinars:"webinar",resources:"resource",learn:"course"});
 const sections=Object.keys(domains);
@@ -42,7 +43,7 @@ export async function applyPublication(db,section,publicId,expectedRevision,inpu
  return {publicId,revision:expectedRevision+1,status:data.status}
 }
 const systems={learn:"courses",articles:"articles",careers:"careers",projects:"projects",webinars:"webinars",resources:"resources"};
-function card(section,row){return {system:systems[section],title:row.title,summary:row.summary,to:"/"+section+"/"+row.publicId+"/"+row.slug}}
+function card(section,row){return {system:systems[section],title:row.title,summary:row.summary,to:"/"+section+"/"+row.publicId+"/"+row.slug,...formatCardMeta(section,row)}}
 function published(audience){return {audience:scope(audience),status:"PUBLISHED"}}
 export async function publishedHome(db,audience,now=new Date(),limit=3){
  if(!Number.isInteger(limit)||limit<1||limit>6||!Number.isFinite(now.getTime()))throw new TypeError("Invalid homepage selection");
@@ -50,7 +51,7 @@ export async function publishedHome(db,audience,now=new Date(),limit=3){
  const selected=await Promise.all(order.map(async section=>{
   const where={...published(audience),...(section==="webinars"?{eventState:"SCHEDULED",startsAt:{gte:now},endsAt:{gt:now}}:{})};
   const orderBy=section==="webinars"?[{startsAt:"asc"},{publicId:"asc"}]:[{publishedAt:"desc"},{publicId:"asc"}];
-  const rows=await delegate(db,section).findMany({where,orderBy,take:limit,select:safeFields});return {section,system:systems[section],items:rows.map(row=>card(section,row))}
+  const rows=await delegate(db,section).findMany({where,orderBy,take:limit,select:{...safeFields,...publicCardFields(section,audience)}});return {section,system:systems[section],items:rows.map(row=>card(section,row))}
  }));
  return {kind:"home",sections:selected}
 }
@@ -58,7 +59,7 @@ export async function discoverSection(db,section,audience,query="",category="",p
  if(typeof query!=="string"||query.length>200||typeof category!=="string"||category.length>100||!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(limit)||limit<1||limit>30||page>10000)throw new TypeError("Invalid discovery request");
  const words=query.trim().split(/\s+/).filter(Boolean).slice(0,10);
  const where={...published(audience),...(category?{categories:{has:category}}:{}),AND:words.map(word=>({OR:[{title:{contains:word,mode:"insensitive"}},{summary:{contains:word,mode:"insensitive"}}]}))};
- const model=delegate(db,section);const [total,rows]=await Promise.all([model.count({where}),model.findMany({where,take:limit,skip:(page-1)*limit,orderBy:[{publishedAt:"desc"},{publicId:"asc"}],select:safeFields})]);
+ const model=delegate(db,section);const [total,rows]=await Promise.all([model.count({where}),model.findMany({where,take:limit,skip:(page-1)*limit,orderBy:[{publishedAt:"desc"},{publicId:"asc"}],select:{...safeFields,...publicCardFields(section,audience)}})]);
  return {total,items:rows.map(row=>card(section,row))}
 }
 export async function readPublished(db,section,publicId,audience,authenticated=false){

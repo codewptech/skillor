@@ -1,6 +1,8 @@
 import type {ContentSystem} from "./domain/content-identity.ts";
 export type ReferenceSection="learn"|"articles"|"careers"|"projects"|"webinars"|"resources";
-export interface ReferenceCard {system:ContentSystem;title:string;summary:string;to:string;kind?:"lesson";courseTitle?:string}
+export interface PublicFileMeta {fileName:string;mimeType:string;size:number}
+export interface PublicWebinarMeta {startsAt?:string;endsAt?:string;timeZone?:string;eventState:string}
+export interface ReferenceCard {system:ContentSystem;title:string;summary:string;to:string;kind?:"lesson";courseTitle?:string;webinar?:PublicWebinarMeta;files?:PublicFileMeta[]}
 export interface ReferenceLessonLink {title:string;summary:string;to:string;publicId:string;slug:string}
 export interface ReferenceModule {title:string;lessons:ReferenceLessonLink[]}
 export interface ReferenceBlock {id:string;title:string;paragraphs:string[];items?:string[]}

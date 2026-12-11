@@ -1,4 +1,5 @@
 import {publicPracticeSelect,attachmentSelect} from "./learning-actions.mjs";
+import {publicCardFields,formatCardMeta} from "./card-metadata.mjs";
 import {publishedHome} from "./publication.mjs";
 const systems={learn:"courses",articles:"articles",careers:"careers",projects:"projects",webinars:"webinars",resources:"resources"};
 const delegates={learn:"course",articles:"article",careers:"careerGuide",projects:"project",webinars:"webinar",resources:"resource"};
@@ -8,7 +9,7 @@ const meta={publicId:true,title:true,summary:true,slug:true,categories:true,publ
 const publicId=x=>typeof x==="string"&&/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(x);
 const slug=x=>typeof x==="string"&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(x);
 const pathFor=(s,r)=>"/"+s+"/"+r.publicId+"/"+r.slug;
-const item=(s,r)=>({system:systems[s],title:r.title,summary:r.summary,to:pathFor(s,r)});
+const item=(s,r)=>({system:systems[s],title:r.title,summary:r.summary,to:pathFor(s,r),...formatCardMeta(s,r)});
 const lessonItem=(r,c)=>({system:"courses",kind:"lesson",title:r.title,summary:r.summary,courseTitle:c.title,to:pathFor("learn",c)+"/lessons/"+r.publicId+"/"+r.slug});
 const filterAliases={article:"articles",course:"courses",career:"careers",project:"projects",webinar:"webinars",resource:"resources",courses:"courses",articles:"articles",careers:"careers",projects:"projects",webinars:"webinars",resources:"resources",lesson:"lesson"};
 const selectModule={title:true,lessons:{select:meta,orderBy:{position:"asc"}}};
@@ -21,7 +22,7 @@ function eligibleEvent(event,now){if(event==="upcoming")return {eventState:"SCHE
 async function directory(db,section,audience,q,type,page,event,category,now){
  const global=section==="search",filter=global?(filterAliases[type]||""):"",eventFilter=section==="webinars"&&["upcoming","past"].includes(event)?event:"";
  const requested=global?(filter==="lesson"?[]:sections.filter(s=>!filter||systems[s]===filter)):[section];
- const rows=requested.map(s=>({s,model:db[delegates[s]],where:{...state(audience),...wordsWhere(q),...(!global&&category?{categories:{has:category}}:{}),...(s==="webinars"?eligibleEvent(eventFilter,now):{})},select:meta}));
+ const rows=requested.map(s=>({s,model:db[delegates[s]],where:{...state(audience),...wordsWhere(q),...(!global&&category?{categories:{has:category}}:{}),...(s==="webinars"?eligibleEvent(eventFilter,now):{})},select:{...meta,...publicCardFields(s,audience)}}));
  if(global&&(!filter||filter==="lesson")||section==="learn"&&q.trim())rows.push({s:"lesson",model:db.lesson,where:{...lessonWhere(audience),...wordsWhere(q),...(!global&&category?{categories:{has:category}}:{})},select:lessonSelect()});
  const counts=await Promise.all(rows.map(r=>r.model.count({where:r.where}))),total=counts.reduce((a,b)=>a+b,0),pages=Math.max(1,Math.ceil(total/6)),current=Math.min(Number.isSafeInteger(page)&&page>0?page:1,pages);
  let offset=(current-1)*6;const items=[];
@@ -32,8 +33,8 @@ async function directory(db,section,audience,q,type,page,event,category,now){
 }
 async function related(db,section,record,audience){
  const where={...state(audience),publicId:{not:record.publicId}};
- const model=db[delegates[section]],first=record.categories?.length?await model.findMany({where:{...where,categories:{hasSome:record.categories}},select:meta,orderBy,take:3}):[];
- const fill=first.length<3?await model.findMany({where:{...where,publicId:{notIn:[record.publicId,...first.map(x=>x.publicId)]}},select:meta,orderBy,take:3-first.length}):[];
+ const model=db[delegates[section]],first=record.categories?.length?await model.findMany({where:{...where,categories:{hasSome:record.categories}},select:{...meta,...publicCardFields(section,audience)},orderBy,take:3}):[];
+ const fill=first.length<3?await model.findMany({where:{...where,publicId:{notIn:[record.publicId,...first.map(x=>x.publicId)]}},select:{...meta,...publicCardFields(section,audience)},orderBy,take:3-first.length}):[];
  return [...first,...fill].map(x=>item(section,x))
 }
 async function courseModules(db,c,audience){
@@ -62,13 +63,14 @@ export async function databaseView(db,path,q="",type="",page=1,event="",category
    return {kind:"course",title:record.title,summary:record.summary,intro:"",introMarkdown:body?.markdown,modules,related:suggestions,canonical}
   }
   const body=allowed?await model.findFirst({where,select:{markdown:true,attachments:{where:{asset:{audience}},select:attachmentSelect()},...(s==="projects"?{suggestedApproach:true}:{})}}):null;
+  const publicAttachments=s==="resources"&&!allowed?await model.findFirst({where,select:{attachments:{where:{asset:{audience}},select:attachmentSelect()}}}):null;
   const resource=s==="resources"?await model.findFirst({where,select:{externalUrl:true}}):null;
   const webinar=s==="webinars"?await model.findFirst({where,select:{meetingUrl:true,recordingUrl:true}}):null;
   const registered=s==="webinars"&&authenticated?!!await tx.webinarParticipant.findFirst({where:{webinarId:record.id,user:{auth0Id:subject}},select:{id:true}}):false;
   const active=s==="webinars"&&record.endsAt&&record.endsAt>now&&["SCHEDULED","LIVE"].includes(record.eventState);
   const joinable=active&&registered&&record.eventState==="LIVE"&&record.startsAt&&record.startsAt<=now&&!!webinar?.meetingUrl;
   const actions=s==="webinars"?[...(active&&!registered?[{action:"register",label:"Register for webinar"}]:[]),...(joinable?[{action:"join",label:"Join session"}]:[]),...(record.eventState==="COMPLETED"&&webinar?.recordingUrl?[{action:"recording",label:"Watch recording"}]:[])]:s==="resources"&&resource?.externalUrl?[{action:"resource-open",label:"Open resource"}]:[];
-  return {kind:"detail",section:s,system:systems[s],title:record.title,summary:record.summary,blocks:[],markdown:body?.markdown,requiresSignIn:!allowed,signInAvailable:true,related:suggestions,canonical,databaseContent:true,publicId:record.publicId,authenticated,actions,attachments:body?.attachments||[],suggestedApproach:body?.suggestedApproach||undefined,
+  return {kind:"detail",section:s,system:systems[s],title:record.title,summary:record.summary,blocks:[],markdown:body?.markdown,requiresSignIn:!allowed,signInAvailable:true,related:suggestions,canonical,databaseContent:true,publicId:record.publicId,authenticated,actions,attachments:body?.attachments||publicAttachments?.attachments||[],suggestedApproach:body?.suggestedApproach||undefined,
    ...(s==="webinars"?{webinar:{startsAt:record.startsAt?.toISOString(),endsAt:record.endsAt?.toISOString(),timeZone:record.timeZone,eventState:record.eventState,speaker:record.speaker,registered}}:{})}
  }
  if(s!=="learn"||parts.length!==6||parts[3]!=="lessons"||!publicId(parts[4])||!slug(parts[5]))return;
