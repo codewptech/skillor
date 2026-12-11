@@ -1,5 +1,7 @@
+import {databaseView} from "../../content/database-view.mjs";
+import {prisma} from "../../utils/db";
 import {referenceView} from "../../services/reference-experience";
-export default defineEventHandler(event=>{
+export default defineEventHandler(async event=>{
   const q=getQuery(event);
   const path=typeof q.path==="string"?q.path:"/";
   const query=typeof q.q==="string"?q.q.slice(0,200):"";
@@ -7,7 +9,17 @@ export default defineEventHandler(event=>{
   const page=typeof q.page==="string"?Number(q.page):1;
   const state=typeof q.event==="string"?q.event:"";
   if(path.length>512||!path.startsWith("/")||path.startsWith("//")||/[\\?#]/.test(path))throw createError({statusCode:404,statusMessage:"Reference page not found"});
-  const view=referenceView(path,query,type,page,state);
+  const config=useRuntimeConfig(event);
+  let view;
+  if(config.contentSource==="database"){
+    if(!["REFERENCE","REVIEWED"].includes(config.contentAudience))throw createError({statusCode:503,statusMessage:"Content source is not configured"});
+    const category=typeof q.category==="string"?q.category.slice(0,100):"";
+    let authenticated=false;
+    try{const session=await useAuth0(event).getSession();authenticated=typeof session?.user?.sub==="string"&&session.user.sub.length>0}catch{}
+    if(["/about","/guidance","/contact","/privacy","/terms"].includes(path))view=referenceView(path);
+    else view=await databaseView(prisma,path,query,type,page,state,category,config.contentAudience,authenticated);
+  }else if(config.contentSource==="reference")view=referenceView(path,query,type,page,state);
+  else throw createError({statusCode:503,statusMessage:"Content source is unavailable"});
   if(!view)throw createError({statusCode:404,statusMessage:"Reference page not found"});
   setResponseHeaders(event,{"cache-control":"no-store","x-robots-tag":"noindex, nofollow"});
   return view;
