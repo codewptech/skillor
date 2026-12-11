@@ -18,7 +18,7 @@ try{
  await publishLesson(db,course.publicId,ls.publicId,"REFERENCE",1);await publishModule(db,course.publicId,mod.id,"REFERENCE");await applyPublication(db,"learn",course.publicId,1,pkg("action-course"),"REFERENCE","publish");
  const lesson=await db.lesson.findUnique({where:{publicId:ls.publicId}}),path="/learn/"+course.publicId+"/action-course/lessons/"+ls.publicId+"/action-lesson";
  const image=await importReferenceAttachment(db,root,"lesson",ls.publicId,lesson.revision,"Reference image","sample.png",sampleImage(),"IMAGE","A neutral sample image for protected-delivery testing");
- const video=await importReferenceAttachment(db,root,"lesson",ls.publicId,image.revision,"Reference video","sample.mp4",sampleVideo(),"VIDEO","Silent one-second navy colour sample; no spoken content.");
+ const video=await importReferenceAttachment(db,root,"lesson",ls.publicId,image.revision,"Reference video","sample.webm",sampleVideo(),"VIDEO","Silent one-second navy colour sample; no spoken content.");
  const questions=[];
  for(const [position,kind,choices,answer,tolerance] of [[0,"SINGLE",["A","B"],[1],0],[1,"MULTIPLE",["A","B","C"],[0,2],0],[2,"NUMERIC",[],25,.01]])questions.push(await db.practiceQuestion.create({data:{...contentIds(),lessonId:lesson.id,position,kind,prompt:"Question "+position,stimulus:"Shared case",choices,answer,tolerance,explanation:"PRIVATE_EXPLANATION_"+position}}));
  const startsAt=new Date(Date.now()-600000).toISOString(),endsAt=new Date(Date.now()+3600000).toISOString();
@@ -54,7 +54,7 @@ try{
  assert.deepEqual(await (await student("/api/v1/content-account")).json(),{available:true,reference:true,authenticated:true});
  assert.equal((await (await action(student,{action:"recording",publicId:protectedRecording})).json()).url,"https://example.invalid/private-recording");
  const deliveredImage=await student("/api/v1/media/"+image.publicId);assert.equal(deliveredImage.status,200);assert.equal(deliveredImage.headers.get("content-type"),"image/png");assert.deepEqual(Buffer.from(await deliveredImage.arrayBuffer()),sampleImage());
- const deliveredVideo=await student("/api/v1/media/"+video.publicId);assert.equal(deliveredVideo.status,200);assert.equal(deliveredVideo.headers.get("content-type"),"video/mp4");assert.deepEqual(Buffer.from(await deliveredVideo.arrayBuffer()),sampleVideo());
+ const deliveredVideo=await student("/api/v1/media/"+video.publicId);assert.equal(deliveredVideo.status,200);assert.equal(deliveredVideo.headers.get("content-type"),"video/webm");assert.deepEqual(Buffer.from(await deliveredVideo.arrayBuffer()),sampleVideo());
  const signed=await (await api(student,path)).json();assert.equal(signed.requiresSignIn,false);assert.equal(signed.markdown,"PRIVATE_ACTION_LESSON");assert.equal(signed.practice.length,3);assert.ok(!JSON.stringify(signed.practice).includes("PRIVATE_EXPLANATION"));assert.ok(signed.practice.every(q=>!Object.hasOwn(q,"answer")));
  assert.ok(signed.attachments.some(a=>a.presentation==="VIDEO"&&a.description));assert.ok(!JSON.stringify(signed).includes("storageKey"));
  assert.equal((await action(student,{action:"practice",publicId:questions[0].publicId,answer:[1]},"https://evil.invalid")).status,403);

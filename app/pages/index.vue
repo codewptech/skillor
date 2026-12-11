@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {setResponseStatus} from "h3";
 import type {ReferenceHome,ReferenceSection} from "../../shared/reference-view";
 import {discovery,homepageSections} from "../../shared/homepage";
 import {systems,reviewScope} from "../../shared/reference-presentation";
@@ -7,6 +8,7 @@ import LearningIllustration from "~/components/education/LearningIllustration.vu
 import HomeContentSection from "~/components/education/HomeContentSection.vue";
 const config=useRuntimeConfig().public,scope=computed(()=>reviewScope(config.reviewProfile));
 const {data,error,status,refresh}=await useFetch<ReferenceHome>("/api/v1/reference-preview",{query:{path:"/"},key:"reference-home"});
+if(import.meta.server&&error.value){const event=useRequestEvent();if(event)setResponseStatus(event,503)}
 const {data:account}=useNuxtData<{reference:boolean}>("content-account");
 const items=(section:ReferenceSection)=>data.value?.sections.find(s=>s.section===section)?.items||[];
 useHead({title:"Skillor — Understand business. Build practical skills."});
