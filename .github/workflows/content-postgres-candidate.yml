@@ -44,7 +44,7 @@ jobs:
       - run: npm exec --no -- prisma validate
       - run: npm exec --no -- prisma migrate deploy
       - run: npm exec --no -- prisma generate
-      - run: node --test tests/content-postgres.integration.test.mjs tests/content-operator.integration.test.mjs tests/content-extras.integration.test.mjs tests/educational-markdown.test.mjs
+      - run: node --test tests/content-postgres.integration.test.mjs tests/content-operator.integration.test.mjs tests/content-extras.integration.test.mjs tests/educational-markdown.test.mjs tests/curriculum-maintenance.integration.test.mjs
       - run: npm run typecheck
       - run: npm run build
       - run: npm exec --no -- playwright install --with-deps chromium
