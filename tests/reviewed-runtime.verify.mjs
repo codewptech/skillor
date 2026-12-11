@@ -3,7 +3,7 @@ const db=new PrismaClient(),origin="http://127.0.0.1:3000",dir=await mkdtemp(joi
 let child,ended;
 async function stop(){if(child){child.kill("SIGTERM");await Promise.race([ended,sleep(5000)]);if(child.exitCode===null&&child.signalCode===null){child.kill("SIGKILL");await ended}child=undefined}}
 async function start(env){await stop();child=spawn(process.execPath,[".output/server/index.mjs"],{env:{...process.env,NUXT_CONTENT_SOURCE:"",NUXT_CONTENT_AUDIENCE:"",NUXT_REVIEWED_SUPPORT_FILE:"",...env},stdio:"inherit"});ended=once(child,"exit");for(let i=0;i<80;i++){if(child.exitCode!==null)throw Error("Server exited");if(await fetch(origin+"/api/v1/health").then(r=>r.ok,()=>false))return;await sleep(250)}throw Error("Server not ready")}
-async function get(path,status){const r=await fetch(origin+path,{redirect:"manual",signal:AbortSignal.timeout(15000)});assert.equal(r.status,status,path);assert.match(r.headers.get("cache-control")||"",/no-store/);return r}
+async function get(path,status){const r=await fetch(origin+path,{redirect:"manual",signal:AbortSignal.timeout(15000)});assert.equal(r.status,status,path);assert.match(r.headers.get("cache-control")||"",/no-store/,path);return r}
 const api=path=>"/api/v1/reference-preview?"+new URLSearchParams({path});
 try{
  const record={title:"Reviewed boundary synthetic proof",slug:"reviewed-boundary-proof",summary:"Synthetic isolation test only",markdown:"## REVIEWED_TEST_ONLY\n\nNot actual launch content."};

@@ -5,8 +5,8 @@ import Directory from "~/components/education/Directory.vue";import DiscoveryFor
 definePageMeta({key:route=>route.path});const route=useRoute();
 const query=computed(()=>({path:route.path,q:typeof route.query.q==="string"?route.query.q.slice(0,200):"",type:typeof route.query.type==="string"?route.query.type:"",page:typeof route.query.page==="string"?route.query.page:"1",event:typeof route.query.event==="string"?route.query.event:"",category:typeof route.query.category==="string"?route.query.category:""}));
 const {data:view,error,status,refresh}=await useFetch<ReferenceView>("/api/v1/reference-preview",{query,key:"reference-view:"+route.path});
-if(error.value?.statusCode===404)throw createError({statusCode:404,statusMessage:"Page not found"});
-if(import.meta.server&&error.value){const event=useRequestEvent();if(event)setResponseStatus(event,503)}
+const missing=computed(()=>error.value?.statusCode===404);
+if(import.meta.server&&error.value){const event=useRequestEvent();if(event)setResponseStatus(event,missing.value?404:503);useResponseHeader("cache-control").value="private, no-store"}
 if(view.value&&"canonical" in view.value&&view.value.canonical!==route.path)await navigateTo(view.value.canonical,{redirectCode:301,replace:true});
 const directory=computed(()=>view.value?.kind==="directory"?view.value:undefined);
 const title=computed(()=>view.value&&"title" in view.value?view.value.title:directory.value?.section==="search"?"Search Skillor":directory.value?sectionNames[directory.value.section as ReferenceSection]:"Skillor");
@@ -17,7 +17,7 @@ const ancestors=computed(()=>view.value?.kind==="course"?[{label:"Home",to:"/"},
 useHead({title:computed(()=>title.value+" | Skillor")});
 </script>
 <template><ReferenceClassroom v-if="view?.kind==='lesson'" :view="view"/><div v-else class="shell-width interior-page">
-<div v-if="error" class="directory-feedback feedback-error" role="alert"><h1>Content unavailable</h1><p>This content could not be loaded.</p><button class="button button-secondary" type="button" @click="refresh()">Try again</button></div>
+<div v-if="error" class="directory-feedback feedback-error" role="alert"><h1>{{missing?"Page not found":"Content unavailable"}}</h1><p>{{missing?"This page is not available.":"This content could not be loaded."}}</p><NuxtLink v-if="missing" class="button button-secondary" to="/">Return to Skillor</NuxtLink><button v-else class="button button-secondary" type="button" @click="refresh()">Try again</button></div>
 <template v-else-if="view"><Breadcrumbs v-if="view.kind!=='support'&&!(view.kind==='directory'&&view.section==='search')" :ancestors="ancestors" :current="title"/>
 <ReferenceCourse v-if="view.kind==='course'" :view="view"/><ReferenceDetail v-else-if="view.kind==='detail'" :view="view"/>
 <section v-else-if="view.kind==='support'" class="support-page"><p class="eyebrow">About Skillor</p><h1>{{view.title}}</h1><p class="page-lead">{{view.summary}}</p><div class="support-copy"><ReferenceBlocks :blocks="view.blocks"/></div><div v-if="view.page==='guidance'" class="action-row"><NuxtLink class="button button-primary" to="/careers">Explore careers<ExperienceIcon name="arrow"/></NuxtLink><NuxtLink class="button button-secondary" to="/learn">Explore learning</NuxtLink></div><NuxtLink v-else class="text-action" to="/">Return to Skillor<ExperienceIcon name="arrow"/></NuxtLink></section>
