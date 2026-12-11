@@ -24,4 +24,203 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  webinarParticipants WebinarParticipant[]
+}
+
+ // D005 persistence candidate; physical contract subject to D012 review.
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+enum ContentAccessPolicy {
+  OPEN
+  AUTHENTICATED
+}
+enum ContentAudience {
+  REFERENCE
+  REVIEWED
+}
+enum WebinarState {
+  UNSCHEDULED
+  SCHEDULED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+model Article {
+  id String @id @db.Uuid
+  publicId String @unique @db.Uuid
+  title String
+  slug String
+  summary String
+  markdown String @db.Text
+  categories String[] @default([])
+  tags String[] @default([])
+  status PublicationStatus @default(DRAFT)
+  access ContentAccessPolicy @default(OPEN)
+  audience ContentAudience
+  revision Int @default(1)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  editorialType String?
+  author String?
+  @@index([audience, status, publishedAt])
+}
+
+model CareerGuide {
+  id String @id @db.Uuid
+  publicId String @unique @db.Uuid
+  title String
+  slug String
+  summary String
+  markdown String @db.Text
+  categories String[] @default([])
+  tags String[] @default([])
+  status PublicationStatus @default(DRAFT)
+  access ContentAccessPolicy @default(OPEN)
+  audience ContentAudience
+  revision Int @default(1)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  @@index([audience, status, publishedAt])
+}
+
+model Project {
+  id String @id @db.Uuid
+  publicId String @unique @db.Uuid
+  title String
+  slug String
+  summary String
+  markdown String @db.Text
+  categories String[] @default([])
+  tags String[] @default([])
+  status PublicationStatus @default(DRAFT)
+  access ContentAccessPolicy @default(OPEN)
+  audience ContentAudience
+  revision Int @default(1)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  suggestedApproach String? @db.Text
+  @@index([audience, status, publishedAt])
+}
+
+model Webinar {
+  id String @id @db.Uuid
+  publicId String @unique @db.Uuid
+  title String
+  slug String
+  summary String
+  markdown String @db.Text
+  categories String[] @default([])
+  tags String[] @default([])
+  status PublicationStatus @default(DRAFT)
+  access ContentAccessPolicy @default(OPEN)
+  audience ContentAudience
+  revision Int @default(1)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  startsAt DateTime? @db.Timestamptz(3)
+  endsAt DateTime? @db.Timestamptz(3)
+  timeZone String?
+  eventState WebinarState @default(UNSCHEDULED)
+  speaker String?
+  meetingUrl String?
+  recordingUrl String?
+  participants WebinarParticipant[]
+  @@index([audience, status, publishedAt])
+}
+
+model Resource {
+  id String @id @db.Uuid
+  publicId String @unique @db.Uuid
+  title String
+  slug String
+  summary String
+  markdown String @db.Text
+  categories String[] @default([])
+  tags String[] @default([])
+  status PublicationStatus @default(DRAFT)
+  access ContentAccessPolicy @default(OPEN)
+  audience ContentAudience
+  revision Int @default(1)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  externalUrl String?
+  fileLabel String?
+  @@index([audience, status, publishedAt])
+}
+
+model Course {
+  id String @id @db.Uuid
+  publicId String @unique @db.Uuid
+  title String
+  slug String
+  summary String
+  markdown String @db.Text
+  categories String[] @default([])
+  tags String[] @default([])
+  status PublicationStatus @default(DRAFT)
+  access ContentAccessPolicy @default(OPEN)
+  audience ContentAudience
+  revision Int @default(1)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  modules CourseModule[]
+  @@index([audience, status, publishedAt])
+}
+
+model Lesson {
+  id String @id @db.Uuid
+  publicId String @unique @db.Uuid
+  title String
+  slug String
+  summary String
+  markdown String @db.Text
+  categories String[] @default([])
+  tags String[] @default([])
+  status PublicationStatus @default(DRAFT)
+  access ContentAccessPolicy @default(OPEN)
+  audience ContentAudience
+  revision Int @default(1)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  moduleId String @db.Uuid
+  module CourseModule @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+  position Int
+  notes String? @db.Text
+  @@index([audience, status, publishedAt])
+  @@unique([moduleId, position])
+  @@index([moduleId, status, position])
+}
+
+model CourseModule {
+  id String @id @db.Uuid
+  courseId String @db.Uuid
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  title String
+  description String? @db.Text
+  position Int
+  status PublicationStatus @default(DRAFT)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  lessons Lesson[]
+  @@unique([courseId, position])
+  @@index([courseId, status, position])
+}
+model WebinarParticipant {
+  id String @id @db.Uuid
+  webinarId String @db.Uuid
+  webinar Webinar @relation(fields: [webinarId], references: [id], onDelete: Restrict)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  registeredAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([webinarId, userId])
 }

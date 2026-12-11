@@ -1,0 +1,7 @@
+# D005 persistence candidate
+
+This is an isolated implementation slice for #38, not the approved final D012/D013/D014 physical contract. No deployment or application to a real existing database is authorized. CI uses a disposable PostgreSQL 17 service with synthetic credentials and records.
+
+Six separate domain tables, separate ordered CourseModule/Lesson relations, UUIDv7 internal and UUIDv4 public IDs, immutable identity/audience, explicit publication and access policy, relational participant uniqueness, independent classification arrays, Markdown TEXT. Existing User CUID preserved pending the identity decision. Reference and reviewed audiences are disjoint; reference cannot be promoted by changing its audience. Publication updates require an exact revision and are atomic; draft input validation never overwrites a published row until the explicit operation. Server queries select bounded safe public metadata, and the homepage applies schedule eligibility instead of a hardcoded empty webinar list. The backend reader's boolean authentication parameter is internal only and must be bound to a verified Auth0 session by future HTTP integration, never client input.
+
+Not finished: no UI/API wiring to this candidate yet, no complete course publishing/Markdown rendering/media storage/downloads/registration or local authoring command, no real reviewed material. Do not merge or deploy the reference-only application as completion. Final schema, media, identity, operator package and security details require review against D012–D017.

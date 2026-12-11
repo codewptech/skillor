@@ -1,0 +1,39 @@
+name: D005 isolated PostgreSQL persistence
+on:
+  push:
+    branches: [sde04/issue-38-completion]
+permissions:
+  contents: read
+jobs:
+  database-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: skillor_test
+          POSTGRES_PASSWORD: synthetic_test_only
+          POSTGRES_DB: skillor_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U skillor_test -d skillor_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://skillor_test:synthetic_test_only@127.0.0.1:5432/skillor_test
+      DIRECT_URL: postgresql://skillor_test:synthetic_test_only@127.0.0.1:5432/skillor_test
+      NUXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm exec --no -- prisma validate
+      - run: npm exec --no -- prisma migrate deploy
+      - run: npm exec --no -- prisma generate
+      - run: node --test tests/content-postgres.integration.test.mjs
