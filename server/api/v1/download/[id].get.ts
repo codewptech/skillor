@@ -18,7 +18,7 @@ export default defineEventHandler(async event=>{
   try{const stat=await file.stat();if(!stat.isFile()||stat.size!==row.size)throw createError({statusCode:404,statusMessage:"File unavailable"});bytes=await file.readFile()}finally{await file.close()}
   if(bytes.length!==row.size||createHash("sha256").update(bytes).digest("hex")!==row.sha256)throw createError({statusCode:404,statusMessage:"File unavailable"});
   const name=row.fileName.replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120)||"download";
-  setResponseHeaders(event,{"content-type":"application/octet-stream","content-disposition":'attachment; filename="'+name+'"',"content-length":String(bytes.length),"content-security-policy":"default-src 'none'; sandbox"});
+  setResponseHeaders(event,{"content-type":"application/octet-stream","content-disposition":'attachment; filename="'+name+'"',"content-length":bytes.length,"content-security-policy":"default-src 'none'; sandbox"});
   return bytes
  }catch(error){return actionError(error)}
 });
