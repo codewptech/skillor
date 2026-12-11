@@ -1,4 +1,5 @@
 import {databaseView} from "../../content/database-view.mjs";
+import {contentSubject} from "../../utils/content-session";
 import {prisma} from "../../utils/db";
 import {referenceView} from "../../services/reference-experience";
 export default defineEventHandler(async event=>{
@@ -14,10 +15,9 @@ export default defineEventHandler(async event=>{
   if(config.contentSource==="database"){
     if(!["REFERENCE","REVIEWED"].includes(config.contentAudience))throw createError({statusCode:503,statusMessage:"Content source is not configured"});
     const category=typeof q.category==="string"?q.category.slice(0,100):"";
-    let authenticated=false;
-    try{const session=await useAuth0(event).getSession();authenticated=typeof session?.user?.sub==="string"&&session.user.sub.length>0}catch{}
+    const subject=await contentSubject(event);
     if(["/about","/guidance","/contact","/privacy","/terms"].includes(path))view=referenceView(path);
-    else view=await databaseView(prisma,path,query,type,page,state,category,config.contentAudience,authenticated);
+    else view=await databaseView(prisma,path,query,type,page,state,category,config.contentAudience,subject);
   }else if(config.contentSource==="reference")view=referenceView(path,query,type,page,state);
   else throw createError({statusCode:503,statusMessage:"Content source is unavailable"});
   if(!view)throw createError({statusCode:404,statusMessage:"Reference page not found"});

@@ -8,7 +8,7 @@ async function run(action:string){
  pending.value=true;message.value="";needSignIn.value=false;
  try{const result=await $fetch<{url?:string;registered?:boolean}>("/api/v1/learning-action",{method:"POST",body:{action,publicId:props.publicId}});
  if(result.url){await navigateTo(result.url,{external:true});return}
- if(result.registered)message.value="Registration confirmed. Return here when the session opens.";
+ if(result.registered){message.value="Registration confirmed.";await refreshNuxtData()}
  }catch(e){const error=e as {statusCode?:number;data?:{statusCode?:number;statusMessage?:string}};if((error.statusCode||error.data?.statusCode)===401)needSignIn.value=true;else message.value=error.data?.statusMessage||"This action is currently unavailable."}finally{pending.value=false}
 }
 function download(id:string){if(!props.authenticated){needSignIn.value=true;return}window.location.assign("/api/v1/download/"+encodeURIComponent(id))}

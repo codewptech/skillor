@@ -40,7 +40,8 @@ async function courseModules(db,c,audience){
  const records=await db.courseModule.findMany({where:{courseId:c.id,status:"PUBLISHED"},orderBy:{position:"asc"},select:{...selectModule,lessons:{...selectModule.lessons,where:state(audience)}}});
  return records.filter(m=>m.lessons.length).map(m=>({title:m.title,lessons:m.lessons.map(l=>({publicId:l.publicId,slug:l.slug,title:l.title,summary:l.summary,to:lessonItem(l,c).to}))}))
 }
-export async function databaseView(db,path,q="",type="",page=1,event="",category="",audience,authenticated=false,now=new Date()){
+export async function databaseView(db,path,q="",type="",page=1,event="",category="",audience,subject,now=new Date()){
+ const authenticated=typeof subject==="string"&&subject.length>0;
  if(!["REFERENCE","REVIEWED"].includes(audience))throw Error("Explicit content audience required");
  // One repeatable-read snapshot protects publication, membership and access decisions
  // against changes between metadata/body and count/list queries.
@@ -63,9 +64,12 @@ export async function databaseView(db,path,q="",type="",page=1,event="",category
   const body=allowed?await model.findFirst({where,select:{markdown:true,attachments:{where:{asset:{audience}},select:attachmentSelect()},...(s==="projects"?{suggestedApproach:true}:{})}}):null;
   const resource=s==="resources"?await model.findFirst({where,select:{externalUrl:true}}):null;
   const webinar=s==="webinars"?await model.findFirst({where,select:{meetingUrl:true,recordingUrl:true}}):null;
-  const actions=s==="webinars"?[...(record.endsAt&&record.endsAt>now&&["SCHEDULED","LIVE"].includes(record.eventState)?[{action:"register",label:"Register for webinar"},{action:"join",label:"Join session"}]:[]),...(record.eventState==="COMPLETED"&&webinar?.recordingUrl?[{action:"recording",label:"Watch recording"}]:[])]:s==="resources"&&resource?.externalUrl?[{action:"resource-open",label:"Open resource"}]:[];
+  const registered=s==="webinars"&&authenticated?!!await tx.webinarParticipant.findFirst({where:{webinarId:record.id,user:{auth0Id:subject}},select:{id:true}}):false;
+  const active=s==="webinars"&&record.endsAt&&record.endsAt>now&&["SCHEDULED","LIVE"].includes(record.eventState);
+  const joinable=active&&registered&&record.eventState==="LIVE"&&record.startsAt&&record.startsAt<=now&&!!webinar?.meetingUrl;
+  const actions=s==="webinars"?[...(active&&!registered?[{action:"register",label:"Register for webinar"}]:[]),...(joinable?[{action:"join",label:"Join session"}]:[]),...(record.eventState==="COMPLETED"&&webinar?.recordingUrl?[{action:"recording",label:"Watch recording"}]:[])]:s==="resources"&&resource?.externalUrl?[{action:"resource-open",label:"Open resource"}]:[];
   return {kind:"detail",section:s,system:systems[s],title:record.title,summary:record.summary,blocks:[],markdown:body?.markdown,requiresSignIn:!allowed,signInAvailable:true,related:suggestions,canonical,databaseContent:true,publicId:record.publicId,authenticated,actions,attachments:body?.attachments||[],suggestedApproach:body?.suggestedApproach||undefined,
-   ...(s==="webinars"?{webinar:{startsAt:record.startsAt?.toISOString(),endsAt:record.endsAt?.toISOString(),timeZone:record.timeZone,eventState:record.eventState,speaker:record.speaker}}:{})}
+   ...(s==="webinars"?{webinar:{startsAt:record.startsAt?.toISOString(),endsAt:record.endsAt?.toISOString(),timeZone:record.timeZone,eventState:record.eventState,speaker:record.speaker,registered}}:{})}
  }
  if(s!=="learn"||parts.length!==6||parts[3]!=="lessons"||!publicId(parts[4])||!slug(parts[5]))return;
  const modules=await courseModules(tx,record,audience),lessons=modules.flatMap(m=>m.lessons),idx=lessons.findIndex(l=>l.publicId===parts[4]);if(idx<0)return;
