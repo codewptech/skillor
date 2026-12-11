@@ -10,5 +10,10 @@ export default defineNuxtConfig({
     public: { reviewProfile: "combined", reviewRevision: "", reviewSource: "" },
     auth0: { domain: "", clientId: "", clientSecret: "", sessionSecret: "", appBaseUrl: "" },
   },
-  routeRules: { "/**": { headers: { "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" } } },
+  routeRules: {
+    "/**": { headers: { "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" } },
+    // Only the build's static asset namespace. Dynamic pages, session APIs and files remain no-store.
+    "/_nuxt/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
+    "/_nuxt/builds/latest.json": { headers: { "cache-control": "no-cache, must-revalidate" } },
+  },
 });

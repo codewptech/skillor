@@ -24,6 +24,7 @@ export default defineConfig({
     url: baseURL + "/api/v1/health",
     reuseExistingServer: false,
     env: {
+      NUXT_CONTENT_SOURCE: "reference",
       NITRO_HOST: host,
       NITRO_PORT: port,
       DATABASE_URL: "postgresql://skillor:unused@127.0.0.1:5432/skillor_test",
