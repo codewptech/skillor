@@ -10,7 +10,7 @@ try{
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
   for(const path of pages){const r=await page.goto(origin+path);assert.equal(r.status(),200,path);await page.locator("h1").waitFor();assert.equal(await page.locator("h1").count(),1);await page.evaluate(()=>document.fonts.ready);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+" overflow "+path);
    if(["/","/search",article,course,lesson].includes(path)){
-    const v=(await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze()).violations;assert.deepEqual(v.map(x=>({id:x.id,targets:x.nodes.map(n=>n.target)})),[],width+" "+path);
+    const v=(await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations;assert.deepEqual(v.map(x=>({id:x.id,targets:x.nodes.map(n=>n.target)})),[],width+" "+path);
     if(width===375||width===1536)await page.screenshot({path:"/tmp/skillor-d006/"+width+"-"+(path==="/"?"home":path===article?"article":path===course?"course":path===lesson?"classroom":"search")+".png",fullPage:true});
    }
   }

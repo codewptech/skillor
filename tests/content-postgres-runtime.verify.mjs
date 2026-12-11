@@ -1,12 +1,13 @@
-import assert from "node:assert/strict";import {spawn} from "node:child_process";import {once} from "node:events";import {PrismaClient} from "@prisma/client";import {chromium} from "playwright";import {createDraft,applyPublication} from "../server/content/publication.mjs";import {addModule,addLesson,publishLesson,publishModule} from "../server/content/curriculum.mjs";
+import assert from "node:assert/strict";import {spawn} from "node:child_process";import {once} from "node:events";import {mkdtemp,rm} from "node:fs/promises";import {tmpdir} from "node:os";import {join} from "node:path";import {contributionDiagram} from "../scripts/content/reference-illustrations.mjs";import {sampleVideo} from "./fixtures/reference-media.mjs";import {importReferenceAttachment} from "../server/content/authoring-extras.mjs";import {PrismaClient} from "@prisma/client";import {chromium} from "playwright";import {createDraft,applyPublication} from "../server/content/publication.mjs";import {addModule,addLesson,publishLesson,publishModule} from "../server/content/curriculum.mjs";
 const db=new PrismaClient(),origin="http://127.0.0.1:3000",sleep=ms=>new Promise(r=>setTimeout(r,ms)),prefix="Database runtime proof";
 const pkg=(title,extra={})=>({title,slug:title.toLowerCase().replaceAll(" ","-"),summary:"Synthetic content for integration testing.",markdown:"## Markdown heading\n\nA **bold** explanation.\n\nInline $x^2$ and display:\n\n$\\frac{a}{b}$\n\n- First\n- Second\n\n| A | B |\n|---|---|\n| 1 | 2 |",categories:["Runtime verification"],...extra});
 async function publish(section,input,audience="REFERENCE"){const record=await createDraft(db,section,input,audience);await applyPublication(db,section,record.publicId,record.revision,input,audience,"publish");return {publicId:record.publicId,to:"/"+section+"/"+record.publicId+"/"+input.slug,revision:2}}
-let proc,ended,browser;
+const mediaRoot=await mkdtemp(join(tmpdir(),"skillor-browser-media-"));let proc,ended,browser;
 const get=async(path,status=200)=>{const r=await fetch(origin+path,{redirect:"manual",signal:AbortSignal.timeout(20000)});assert.equal(r.status,status,path);return r};
 const api=async(path,other={})=>(await get("/api/v1/reference-preview?"+new URLSearchParams({path,...other}))).json();
 try{
  const article=await publish("articles",pkg(prefix+" article"));
+ const illustration=await importReferenceAttachment(db,mediaRoot,"articles",article.publicId,article.revision,"Contribution diagram","contribution.png",contributionDiagram(),"IMAGE","Revenue exceeds variable cost; the difference is contribution.");article.revision=illustration.revision;
  const privateArticle=await publish("articles",pkg(prefix+" protected",{markdown:"PROTECTED_RUNTIME_SENTINEL",access:"AUTHENTICATED"}));
  const reviewed=await publish("articles",pkg(prefix+" reviewed"),"REVIEWED");
  const draft=await createDraft(db,"articles",pkg(prefix+" draft"),"REFERENCE");
@@ -14,13 +15,14 @@ try{
  const webinar=await publish("webinars",pkg(prefix+" webinar",{eventState:"SCHEDULED",startsAt:"2035-01-01T10:00:00Z",endsAt:"2035-01-01T11:00:00Z",timeZone:"Asia/Kolkata",meetingUrl:"https://example.invalid/private-meeting"}));
  const courseInput=pkg(prefix+" course"),course=await createDraft(db,"learn",courseInput,"REFERENCE");
  const module=await addModule(db,course.publicId,"REFERENCE",{title:"Module",position:0});
- const openInput=pkg(prefix+" open lesson"),lesson=await addLesson(db,course.publicId,module.id,"REFERENCE",{...openInput,position:0});
+ const openInput=pkg(prefix+" open lesson"),lesson=await addLesson(db,course.publicId,module.id,"REFERENCE",{...openInput,notes:"A separate note for playback testing.",position:0});
  const lockedInput=pkg(prefix+" protected lesson",{access:"AUTHENTICATED",markdown:"PRIVATE_LESSON_BODY"});
  const locked=await addLesson(db,course.publicId,module.id,"REFERENCE",{...lockedInput,position:1,notes:"PRIVATE_LESSON_NOTES"});
  const hidden=await addLesson(db,course.publicId,module.id,"REFERENCE",{...pkg(prefix+" draft lesson"),position:2});
- await publishLesson(db,course.publicId,lesson.publicId,"REFERENCE",1);await publishLesson(db,course.publicId,locked.publicId,"REFERENCE",1);await publishModule(db,course.publicId,module.id,"REFERENCE");await applyPublication(db,"learn",course.publicId,1,courseInput,"REFERENCE","publish");
+ const video=await importReferenceAttachment(db,mediaRoot,"lesson",lesson.publicId,1,"Silent media sample","sample.mp4",sampleVideo(),"VIDEO","Silent one-second navy colour sample; no spoken content.");
+ await publishLesson(db,course.publicId,lesson.publicId,"REFERENCE",video.revision);await publishLesson(db,course.publicId,locked.publicId,"REFERENCE",1);await publishModule(db,course.publicId,module.id,"REFERENCE");await applyPublication(db,"learn",course.publicId,1,courseInput,"REFERENCE","publish");
  const coursePath="/learn/"+course.publicId+"/"+courseInput.slug,lessonPath=coursePath+"/lessons/"+lesson.publicId+"/"+openInput.slug,lockedPath=coursePath+"/lessons/"+locked.publicId+"/"+lockedInput.slug;
- proc=spawn(process.execPath,[".output/server/index.mjs"],{env:{...process.env,NUXT_CONTENT_SOURCE:"database",NUXT_CONTENT_AUDIENCE:"REFERENCE"},stdio:"inherit"});ended=once(proc,"exit");
+ proc=spawn(process.execPath,[".output/server/index.mjs"],{env:{...process.env,NUXT_CONTENT_SOURCE:"database",NUXT_CONTENT_AUDIENCE:"REFERENCE",NUXT_REFERENCE_MEDIA_ROOT:mediaRoot},stdio:"inherit"});ended=once(proc,"exit");
  for(let i=0;i<120;i++){if(proc.exitCode!==null)throw Error("Server exited");if(await fetch(origin+"/api/v1/health").then(r=>r.ok,()=>false))break;if(i===119)throw Error("Server not ready");await sleep(500)}
  const home=await api("/");assert.equal(home.kind,"home");assert.ok(home.sections.every(s=>s.items.length>0));assert.ok(!JSON.stringify(home).includes("private-meeting"));assert.ok(!JSON.stringify(home).includes("reviewed"));const event=home.sections.find(s=>s.section==="webinars").items.find(x=>x.to===webinar.to);assert.equal(event.webinar.timeZone,"Asia/Kolkata");assert.equal(event.webinar.startsAt,"2035-01-01T10:00:00.000Z");assert.equal(event.webinar.eventState,"SCHEDULED");assert.equal((await api("/webinars",{q:prefix})).items[0].webinar.timeZone,"Asia/Kolkata");
  const search=await api("/search",{q:prefix,type:"lesson"});assert.equal(search.total,2);assert.ok(search.items.every(x=>x.kind==="lesson"));assert.ok(!JSON.stringify(search).includes("draft lesson"));
@@ -34,9 +36,12 @@ try{
  assert.ok(!JSON.stringify(await api(webinar.to)).includes("private-meeting"));assert.ok(!JSON.stringify(await api(resources.to)).includes("private-resource"));
  browser=await chromium.launch();const ctx=await browser.newContext(),page=await ctx.newPage();
  await page.goto(origin+article.to);await page.locator(".educational-markdown strong").waitFor();assert.equal(await page.locator(".educational-markdown strong").first().innerText(),"bold");assert.equal(await page.locator("h1").count(),1);assert.equal(await page.locator(".educational-markdown table").count(),1);await page.locator(".educational-markdown .katex").first().waitFor();assert.equal(await page.locator(".educational-markdown .katex").count(),2);assert.ok(await page.locator(".educational-markdown math").count()>=2);
+ const figure=page.locator(".educational-media img");await figure.waitFor();await page.waitForFunction(()=>document.querySelector(".educational-media img")?.naturalWidth===240);assert.equal(await figure.getAttribute("alt"),"Revenue exceeds variable cost; the difference is contribution.");
+ const ranged=await fetch(origin+"/api/v1/media/"+video.publicId,{headers:{range:"bytes=0-15"}});assert.equal(ranged.status,206);assert.equal(ranged.headers.get("content-range"),"bytes 0-15/"+sampleVideo().length);assert.deepEqual(Buffer.from(await ranged.arrayBuffer()),sampleVideo().subarray(0,16));assert.equal((await fetch(origin+"/api/v1/media/"+video.publicId,{headers:{range:"bytes=99999999-"}})).status,416);
+ await page.goto(origin+lessonPath);const player=page.locator(".educational-media video");await player.waitFor();await player.evaluate(el=>{el.dataset.playbackProbe="retained"});await page.getByRole("button",{name:"Notes",exact:true}).click();assert.equal(await player.getAttribute("data-playback-probe"),"retained");
  await page.goto(origin+lockedPath);await page.getByRole("link",{name:"Sign in or create an account"}).waitFor();assert.ok(!(await page.content()).includes("PRIVATE_LESSON_BODY"));await ctx.close();
- const updated=pkg(prefix+" article updated");await applyPublication(db,"articles",article.publicId,2,updated,"REFERENCE","publish");
+ const updated=pkg(prefix+" article updated");await applyPublication(db,"articles",article.publicId,article.revision,updated,"REFERENCE","publish");
  const stale=await get(article.to,301);assert.ok(stale.headers.get("location").endsWith(updated.slug));assert.equal((await api("/search",{q:"article updated"})).total,1);
- await applyPublication(db,"articles",article.publicId,3,null,"REFERENCE","archive");assert.equal((await api("/search",{q:"article updated"})).total,0);
+ await applyPublication(db,"articles",article.publicId,article.revision+1,null,"REFERENCE","archive");assert.equal((await api("/search",{q:"article updated"})).total,0);
  console.log("Actual database-backed SSR/HTTP, six domains, Markdown, curriculum, safe guest access, publication update/archive and no-redeploy discovery verified");
-}finally{if(browser)await browser.close();if(proc){proc.kill("SIGTERM");await Promise.race([ended,sleep(5000)]);if(proc.exitCode===null&&proc.signalCode===null)proc.kill("SIGKILL")}await db.$disconnect()}
+}finally{if(browser)await browser.close();if(proc){proc.kill("SIGTERM");await Promise.race([ended,sleep(5000)]);if(proc.exitCode===null&&proc.signalCode===null)proc.kill("SIGKILL")}await db.$disconnect();await rm(mediaRoot,{recursive:true,force:true})}

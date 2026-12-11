@@ -1,6 +1,7 @@
 import {PrismaClient} from "@prisma/client";
 import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
+import {contributionDiagram} from "./reference-illustrations.mjs";
 import {referenceCatalogue as data,referenceTag} from "./reference-catalogue.mjs";
 import {validatePackage,createDraft,applyPublication} from "../../server/content/publication.mjs";
 import {addModule,addLesson,publishLesson,publishModule} from "../../server/content/curriculum.mjs";
@@ -11,7 +12,7 @@ export function referencePlan(){
  for(const {record,modules} of data.courses){validatePackage("learn",record);for(const m of modules)for(const l of m.lessons){const {notes,...body}=l;validatePackage("learn",body)}}
  for(const section of ["articles","careers","projects","webinars"])for(const r of data[section])validatePackage(section,r);
  for(const {record} of data.resources)validatePackage("resources",record);
- return {audience,tag:referenceTag,sections,modules:data.courses.reduce((n,c)=>n+c.modules.length,0),lessons:data.courses.flatMap(c=>c.modules).reduce((n,m)=>n+m.lessons.length,0),attachments:data.resources.length}
+ return {audience,tag:referenceTag,sections,modules:data.courses.reduce((n,c)=>n+c.modules.length,0),lessons:data.courses.flatMap(c=>c.modules).reduce((n,m)=>n+m.lessons.length,0),attachments:data.resources.length+2}
 }
 export async function seedReference(db,mediaRoot){
  const plan=referencePlan(),records={};
@@ -26,6 +27,7 @@ export async function seedReference(db,mediaRoot){
     const child=await addLesson(tx,draft.publicId,mod.id,audience,{...l,position:li});let revision=child.revision;
     if(ci===0&&mi===0&&li===1){
       const q=await saveReferencePractice(tx,child.publicId,revision,{kind:"NUMERIC",position:0,prompt:"Selling price 225, variable cost 150. What is contribution?",answer:75,tolerance:0.01,explanation:"Contribution is selling price minus variable cost: 225 − 150 = 75."});revision=q.revision;
+      const diagram=await importReferenceAttachment(tx,mediaRoot,"lesson",child.publicId,revision,"Revenue and variable cost","contribution-diagram.png",contributionDiagram(),"IMAGE","Two bars compare revenue with variable cost; revenue is greater. The difference represents contribution before fixed costs.");revision=diagram.revision;
     }
     await publishLesson(tx,draft.publicId,child.publicId,audience,revision);
    }
@@ -34,7 +36,7 @@ export async function seedReference(db,mediaRoot){
   await applyPublication(tx,"learn",draft.publicId,draft.revision,c.record,audience,"publish");
  }
  for(const section of ["articles","careers","projects","webinars"]){
-  for(const input of data[section]){const draft=await createDraft(tx,section,input,audience);records[input.slug]=draft.publicId;await applyPublication(tx,section,draft.publicId,draft.revision,input,audience,"publish")}
+  for(const [index,input] of data[section].entries()){const draft=await createDraft(tx,section,input,audience);records[input.slug]=draft.publicId;let revision=draft.revision;if(section==="articles"&&index===0){const figure=await importReferenceAttachment(tx,mediaRoot,section,draft.publicId,revision,"Revenue compared with cost","contribution-diagram.png",contributionDiagram(),"IMAGE","Illustrative comparison: revenue exceeds variable cost; their difference is contribution. No numerical scale is implied.");revision=figure.revision}await applyPublication(tx,section,draft.publicId,revision,input,audience,"publish")}
  }
  for(const {record,name,label,bytes} of data.resources){
   const draft=await createDraft(tx,"resources",record,audience);records[record.slug]=draft.publicId;
