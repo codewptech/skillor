@@ -1,3 +1,5 @@
+import {readReviewedSupport} from "../../content/reviewed-support.mjs";
+import type {ReferenceSupport} from "../../../shared/reference-view";
 import {databaseView} from "../../content/database-view.mjs";
 import {contentSubject} from "../../utils/content-session";
 import {prisma} from "../../utils/db";
@@ -16,7 +18,10 @@ export default defineEventHandler(async event=>{
     if(!["REFERENCE","REVIEWED"].includes(config.contentAudience))throw createError({statusCode:503,statusMessage:"Content source is not configured"});
     const category=typeof q.category==="string"?q.category.slice(0,100):"";
     const subject=await contentSubject(event);
-    if(["/about","/guidance","/contact","/privacy","/terms"].includes(path))view=referenceView(path);
+    if(["/about","/guidance","/contact","/privacy","/terms"].includes(path)){
+      if(config.contentAudience==="REFERENCE")view=referenceView(path);
+      else try{view=await readReviewedSupport(config.reviewedSupportFile,path.slice(1) as ReferenceSupport["page"])}catch{throw createError({statusCode:503,statusMessage:"Reviewed supporting content unavailable"})}
+    }
     else view=await databaseView(prisma,path,query,type,page,state,category,config.contentAudience,subject);
   }else if(config.contentSource==="reference")view=referenceView(path,query,type,page,state);
   else throw createError({statusCode:503,statusMessage:"Content source is unavailable"});

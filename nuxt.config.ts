@@ -3,7 +3,8 @@ export default defineNuxtConfig({
   modules: ["@nuxt/image", "@comark/vue/nuxt", "@auth0/auth0-nuxt"],
   compatibilityDate: "2025-07-15", devtools: { enabled: false },
   runtimeConfig: {
-    contentSource: "reference",
+    contentSource: "",
+    reviewedSupportFile: "",
     contentAudience: "",
     referenceMediaRoot: "",
     public: { reviewProfile: "combined", reviewRevision: "", reviewSource: "" },
