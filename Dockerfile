@@ -11,6 +11,7 @@ RUN npm ci
 
 COPY . .
 
+RUN npm exec --no -- prisma generate
 RUN npm run build
 
 

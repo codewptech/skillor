@@ -1,5 +1,6 @@
 name: D005 isolated PostgreSQL persistence
 on:
+  workflow_call:
   push:
     branches: [sde04/issue-38-completion]
 permissions:

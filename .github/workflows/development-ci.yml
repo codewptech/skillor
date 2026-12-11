@@ -1,0 +1,31 @@
+name: Development CI
+on:
+  pull_request:
+    branches: [development]
+  push:
+    branches: [development, sde04/issue-38-completion]
+permissions:
+  contents: read
+concurrency:
+  group: development-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  visual:
+    uses: ./.github/workflows/architecture-completion.yml
+  database:
+    uses: ./.github/workflows/content-postgres-candidate.yml
+  verify:
+    name: Development baseline
+    runs-on: ubuntu-24.04
+    needs: [visual, database]
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Enforce all prerequisite checks
+        env:
+          VISUAL_RESULT: ${{ needs.visual.result }}
+          DATABASE_RESULT: ${{ needs.database.result }}
+        run: |
+          test "$VISUAL_RESULT" = success
+          test "$DATABASE_RESULT" = success
+          echo "Both complete candidate suites succeeded."
