@@ -52,3 +52,4 @@ jobs:
       - run: node tests/content-postgres-runtime.verify.mjs
       - run: node tests/auth-interactive.test.mjs
       - run: node tests/learning-actions-runtime.verify.mjs
+      - run: node --test tests/reference-catalogue.integration.test.mjs

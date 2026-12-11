@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {open,realpath,stat} from "node:fs/promises";
 import {constants} from "node:fs";
 import {isAbsolute,join,basename} from "node:path";
+const transaction=(db,fn,options)=>typeof db.$transaction==="function"?db.$transaction(fn,options):fn(db);
 const parentModels={articles:["article","articleId"],careers:["careerGuide","careerId"],projects:["project","projectId"],webinars:["webinar","webinarId"],resources:["resource","resourceId"],learn:["course","courseId"],lesson:["lesson","lessonId"]};
 const uuid=x=>typeof x==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x);
 const text=(x,max)=>{if(typeof x!=="string"||!x.trim()||x.length>max)throw TypeError("Invalid text");return x.trim()};
@@ -22,7 +23,7 @@ export function validatePractice(input){
 export async function saveReferencePractice(db,lessonPublicId,expectedRevision,input){
  if(!uuid(lessonPublicId)||int(expectedRevision)<1)throw TypeError("Invalid lesson identity/revision");
  const data=validatePractice(input);
- return db.$transaction(async tx=>{
+ return transaction(db,async tx=>{
   const lesson=await tx.lesson.findFirst({where:{publicId:lessonPublicId,audience:"REFERENCE",revision:expectedRevision,status:{not:"ARCHIVED"},module:{status:{not:"ARCHIVED"},course:{audience:"REFERENCE",status:{not:"ARCHIVED"}}}},select:{id:true}});
   if(!lesson)throw Error("Lesson revision conflict or unavailable");
   const q=await tx.practiceQuestion.upsert({where:{lessonId_position:{lessonId:lesson.id,position:data.position}},create:{...contentIds(),lessonId:lesson.id,...data},update:data,select:{publicId:true}});
@@ -33,7 +34,7 @@ export async function saveReferencePractice(db,lessonPublicId,expectedRevision,i
 }
 export async function removeReferencePractice(db,lessonPublicId,expectedRevision,questionPublicId){
  if(!uuid(lessonPublicId)||!uuid(questionPublicId)||int(expectedRevision)<1)throw TypeError("Invalid identity/revision");
- return db.$transaction(async tx=>{
+ return transaction(db,async tx=>{
   const row=await tx.lesson.findFirst({where:{publicId:lessonPublicId,audience:"REFERENCE",revision:expectedRevision},select:{id:true}});
   if(!row)throw Error("Lesson revision conflict");
   const removed=await tx.practiceQuestion.deleteMany({where:{publicId:questionPublicId,lessonId:row.id}});
@@ -68,7 +69,7 @@ export async function importReferenceAttachment(db,root,section,parentPublicId,e
  let handle;try{handle=await open(path,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);await handle.writeFile(bytes);await handle.sync()}catch(e){if(e.code!=="EEXIST")throw e}finally{await handle?.close()}
  handle=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW);try{const s=await handle.stat();if(!s.isFile()||s.size!==metadata.size||createHash("sha256").update(await handle.readFile()).digest("hex")!==storageKey)throw Error("Existing reference bytes differ")}finally{await handle.close()}
  const [model,field]=parentModels[section];
- return db.$transaction(async tx=>{
+ return transaction(db,async tx=>{
   const parent=await tx[model].findFirst({where:{publicId:parentPublicId,audience:"REFERENCE",revision:expectedRevision,status:{not:"ARCHIVED"}},select:{id:true}});
   if(!parent)throw Error("Parent revision conflict or unavailable");
   let asset=await tx.mediaAsset.findUnique({where:{audience_sha256:{audience:"REFERENCE",sha256:storageKey}}});
@@ -83,7 +84,7 @@ export async function importReferenceAttachment(db,root,section,parentPublicId,e
 export async function detachReferenceAttachment(db,section,parentPublicId,expectedRevision,attachmentPublicId){
  if(!Object.hasOwn(parentModels,section)||!uuid(parentPublicId)||!uuid(attachmentPublicId)||int(expectedRevision)<1)throw TypeError("Invalid attachment identity");
  const [model,field]=parentModels[section];
- return db.$transaction(async tx=>{
+ return transaction(db,async tx=>{
   const parent=await tx[model].findFirst({where:{publicId:parentPublicId,audience:"REFERENCE",revision:expectedRevision},select:{id:true}});if(!parent)throw Error("Parent revision conflict");
   const removed=await tx.mediaAttachment.deleteMany({where:{[field]:parent.id,publicId:attachmentPublicId,asset:{audience:"REFERENCE"}}});if(removed.count!==1)throw Error("Attachment unavailable");
   const updated=await tx[model].updateMany({where:{id:parent.id,revision:expectedRevision},data:{revision:{increment:1}}});if(updated.count!==1)throw Error("Parent revision conflict");
