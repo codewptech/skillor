@@ -13,6 +13,17 @@ jobs:
     name: Development baseline
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: fixture-only-ci
+          POSTGRES_DB: skillor_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
       - name: Check out exact proposed merge
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -43,8 +54,16 @@ jobs:
           node --test engineering/review/test/*.test.mjs
           node --check engineering/review/lifecycle.mjs
           bash -n engineering/review/start.sh
-      - name: Test application when present
-        run: npm run test --if-present
+          bash -n engineering/review/control/bootstrap.sh
+          for f in engineering/review/control/*.mjs; do node --check "$f"; done
+      - name: Apply migrations to disposable CI database and test application
+        env:
+          DATABASE_URL: postgresql://fixture:fixture-only-ci@127.0.0.1:5432/skillor_ci
+          DIRECT_URL: postgresql://fixture:fixture-only-ci@127.0.0.1:5432/skillor_ci
+          SKILLOR_CONTENT_TEST_DATABASE: '1'
+        run: |
+          npx --no-install prisma migrate deploy
+          npm run test
       - name: Build
         run: npm run build
       - name: Record baseline result

@@ -25,3 +25,262 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// D005 independent educational content domains; User and existing production migration preserved.
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+enum ContentAccess {
+  PUBLIC
+  ACCOUNT
+}
+
+model Course {
+  id String @id @default(uuid(7)) @db.Uuid
+  publicId String @unique @default(uuid()) @db.Uuid
+  slug String
+  title String
+  summary String @db.Text
+  bodyMarkdown String @db.Text
+  status ContentStatus @default(DRAFT)
+  access ContentAccess @default(PUBLIC)
+  referenceOnly Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(3)
+  reviewedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  modules CourseModule[]
+  memberships CourseCategoryMembership[]
+  @@index([status, referenceOnly, publishedAt])
+}
+model CourseCategory {
+  id String @id @default(uuid(7)) @db.Uuid
+  slug String @unique
+  label String
+  parentId String? @db.Uuid
+  parent CourseCategory? @relation("CourseCategoryTree",fields:[parentId],references:[id],onDelete:Restrict)
+  children CourseCategory[] @relation("CourseCategoryTree")
+  memberships CourseCategoryMembership[]
+  @@index([parentId])
+}
+model CourseCategoryMembership {
+  contentId String @db.Uuid
+  categoryId String @db.Uuid
+  content Course @relation(fields:[contentId],references:[id],onDelete:Cascade)
+  category CourseCategory @relation(fields:[categoryId],references:[id],onDelete:Restrict)
+  @@id([contentId,categoryId])
+  @@index([categoryId])
+}
+
+model Article {
+  id String @id @default(uuid(7)) @db.Uuid
+  publicId String @unique @default(uuid()) @db.Uuid
+  slug String
+  title String
+  summary String @db.Text
+  bodyMarkdown String @db.Text
+  status ContentStatus @default(DRAFT)
+  access ContentAccess @default(PUBLIC)
+  referenceOnly Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(3)
+  reviewedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  editorialType String?
+  memberships ArticleCategoryMembership[]
+  @@index([status, referenceOnly, publishedAt])
+}
+model ArticleCategory {
+  id String @id @default(uuid(7)) @db.Uuid
+  slug String @unique
+  label String
+  parentId String? @db.Uuid
+  parent ArticleCategory? @relation("ArticleCategoryTree",fields:[parentId],references:[id],onDelete:Restrict)
+  children ArticleCategory[] @relation("ArticleCategoryTree")
+  memberships ArticleCategoryMembership[]
+  @@index([parentId])
+}
+model ArticleCategoryMembership {
+  contentId String @db.Uuid
+  categoryId String @db.Uuid
+  content Article @relation(fields:[contentId],references:[id],onDelete:Cascade)
+  category ArticleCategory @relation(fields:[categoryId],references:[id],onDelete:Restrict)
+  @@id([contentId,categoryId])
+  @@index([categoryId])
+}
+
+model CareerGuide {
+  id String @id @default(uuid(7)) @db.Uuid
+  publicId String @unique @default(uuid()) @db.Uuid
+  slug String
+  title String
+  summary String @db.Text
+  bodyMarkdown String @db.Text
+  status ContentStatus @default(DRAFT)
+  access ContentAccess @default(PUBLIC)
+  referenceOnly Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(3)
+  reviewedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  memberships CareerGuideCategoryMembership[]
+  @@index([status, referenceOnly, publishedAt])
+}
+model CareerGuideCategory {
+  id String @id @default(uuid(7)) @db.Uuid
+  slug String @unique
+  label String
+  parentId String? @db.Uuid
+  parent CareerGuideCategory? @relation("CareerGuideCategoryTree",fields:[parentId],references:[id],onDelete:Restrict)
+  children CareerGuideCategory[] @relation("CareerGuideCategoryTree")
+  memberships CareerGuideCategoryMembership[]
+  @@index([parentId])
+}
+model CareerGuideCategoryMembership {
+  contentId String @db.Uuid
+  categoryId String @db.Uuid
+  content CareerGuide @relation(fields:[contentId],references:[id],onDelete:Cascade)
+  category CareerGuideCategory @relation(fields:[categoryId],references:[id],onDelete:Restrict)
+  @@id([contentId,categoryId])
+  @@index([categoryId])
+}
+
+model Project {
+  id String @id @default(uuid(7)) @db.Uuid
+  publicId String @unique @default(uuid()) @db.Uuid
+  slug String
+  title String
+  summary String @db.Text
+  bodyMarkdown String @db.Text
+  status ContentStatus @default(DRAFT)
+  access ContentAccess @default(PUBLIC)
+  referenceOnly Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(3)
+  reviewedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  memberships ProjectCategoryMembership[]
+  @@index([status, referenceOnly, publishedAt])
+}
+model ProjectCategory {
+  id String @id @default(uuid(7)) @db.Uuid
+  slug String @unique
+  label String
+  parentId String? @db.Uuid
+  parent ProjectCategory? @relation("ProjectCategoryTree",fields:[parentId],references:[id],onDelete:Restrict)
+  children ProjectCategory[] @relation("ProjectCategoryTree")
+  memberships ProjectCategoryMembership[]
+  @@index([parentId])
+}
+model ProjectCategoryMembership {
+  contentId String @db.Uuid
+  categoryId String @db.Uuid
+  content Project @relation(fields:[contentId],references:[id],onDelete:Cascade)
+  category ProjectCategory @relation(fields:[categoryId],references:[id],onDelete:Restrict)
+  @@id([contentId,categoryId])
+  @@index([categoryId])
+}
+
+model Webinar {
+  id String @id @default(uuid(7)) @db.Uuid
+  publicId String @unique @default(uuid()) @db.Uuid
+  slug String
+  title String
+  summary String @db.Text
+  bodyMarkdown String @db.Text
+  status ContentStatus @default(DRAFT)
+  access ContentAccess @default(PUBLIC)
+  referenceOnly Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(3)
+  reviewedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  memberships WebinarCategoryMembership[]
+  @@index([status, referenceOnly, publishedAt])
+}
+model WebinarCategory {
+  id String @id @default(uuid(7)) @db.Uuid
+  slug String @unique
+  label String
+  parentId String? @db.Uuid
+  parent WebinarCategory? @relation("WebinarCategoryTree",fields:[parentId],references:[id],onDelete:Restrict)
+  children WebinarCategory[] @relation("WebinarCategoryTree")
+  memberships WebinarCategoryMembership[]
+  @@index([parentId])
+}
+model WebinarCategoryMembership {
+  contentId String @db.Uuid
+  categoryId String @db.Uuid
+  content Webinar @relation(fields:[contentId],references:[id],onDelete:Cascade)
+  category WebinarCategory @relation(fields:[categoryId],references:[id],onDelete:Restrict)
+  @@id([contentId,categoryId])
+  @@index([categoryId])
+}
+
+model Resource {
+  id String @id @default(uuid(7)) @db.Uuid
+  publicId String @unique @default(uuid()) @db.Uuid
+  slug String
+  title String
+  summary String @db.Text
+  bodyMarkdown String @db.Text
+  status ContentStatus @default(DRAFT)
+  access ContentAccess @default(PUBLIC)
+  referenceOnly Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(3)
+  reviewedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  memberships ResourceCategoryMembership[]
+  @@index([status, referenceOnly, publishedAt])
+}
+model ResourceCategory {
+  id String @id @default(uuid(7)) @db.Uuid
+  slug String @unique
+  label String
+  parentId String? @db.Uuid
+  parent ResourceCategory? @relation("ResourceCategoryTree",fields:[parentId],references:[id],onDelete:Restrict)
+  children ResourceCategory[] @relation("ResourceCategoryTree")
+  memberships ResourceCategoryMembership[]
+  @@index([parentId])
+}
+model ResourceCategoryMembership {
+  contentId String @db.Uuid
+  categoryId String @db.Uuid
+  content Resource @relation(fields:[contentId],references:[id],onDelete:Cascade)
+  category ResourceCategory @relation(fields:[categoryId],references:[id],onDelete:Restrict)
+  @@id([contentId,categoryId])
+  @@index([categoryId])
+}
+
+model CourseModule {
+  id String @id @default(uuid(7)) @db.Uuid
+  courseId String @db.Uuid
+  course Course @relation(fields:[courseId],references:[id],onDelete:Restrict)
+  title String
+  position Int
+  lessons Lesson[]
+  @@unique([courseId,position])
+}
+model Lesson {
+  id String @id @default(uuid(7)) @db.Uuid
+  publicId String @unique @default(uuid()) @db.Uuid
+  slug String
+  title String
+  summary String @db.Text
+  bodyMarkdown String @db.Text
+  status ContentStatus @default(DRAFT)
+  access ContentAccess @default(PUBLIC)
+  referenceOnly Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(3)
+  reviewedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  moduleId String @db.Uuid
+  module CourseModule @relation(fields:[moduleId],references:[id],onDelete:Restrict)
+  position Int
+  @@unique([moduleId,position])
+  @@index([status, referenceOnly, publishedAt])
+}

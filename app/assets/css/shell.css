@@ -95,3 +95,14 @@ input[type=search], select { min-height:var(--sk-control); border:1px solid var(
 .footer-end { margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--sk-text-muted); font-size:.8125rem; }
 @media(max-width:61rem) { .desktop-navigation { display:none; } .mobile-menu-button { display:inline-flex; } .header-row { min-height:4rem; } .discovery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:40rem) { .header-row { gap:.5rem; } .header-actions { gap:.5rem; } .search-label,.sign-in { display:none; } .hero-layout { grid-template-columns:1fr; gap:1rem; } .hero-art { width:min(100%,17rem); } .discovery-grid { grid-template-columns:1fr; gap:.75rem; } .directory-banner { align-items:flex-start; } .banner-icon { width:3.25rem;height:3.25rem; } .banner-icon .sk-icon { width:2rem;height:2rem; } .guidance-card { flex-wrap:wrap; } .guidance-card .button { margin-left:0; } .footer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; } .section-heading { flex-wrap:wrap; } .search-form { gap:.5rem; } }
+
+.directory-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1rem; }
+.content-card {display:flex;align-items:flex-start;gap:.85rem;padding:1.1rem;border:1px solid var(--sk-border);border-radius:var(--sk-radius-card);color:var(--sk-heading);text-decoration:none;min-width:0;background:var(--sk-canvas);}
+.content-card:hover {border-color:var(--sk-action);background:var(--sk-surface);}
+.content-card-copy {flex:1;min-width:0;display:flex;flex-direction:column;gap:.3rem;overflow-wrap:anywhere;}
+.content-card-copy>strong {font-size:1.05rem;line-height:1.35;}
+.content-card-copy>span {font-size:.9rem;color:var(--sk-text-muted);line-height:1.5;}
+.category-caption {font-size:.8rem!important;font-weight:600;}
+.featured-card {align-items:center;padding:1.5rem;margin-block:1rem 2rem;}.featured-card .icon-tile {width:clamp(5rem,24vw,15rem);height:auto;aspect-ratio:1.6;}.featured-card .icon-tile .sk-icon {width:50%;height:50%;}.featured-card strong {font-size:var(--sk-h2);}
+.search-results {display:grid;gap:.75rem;max-width:var(--sk-container-reading);}.pagination {display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:1.5rem;}.button:disabled {opacity:.6;cursor:not-allowed;}
+@media(max-width:61rem){.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}@media(max-width:40rem){.directory-grid{grid-template-columns:1fr;}.featured-card{flex-wrap:wrap;}.featured-card .icon-tile{width:100%;aspect-ratio:2.5;}.featured-card .content-card-copy{flex:1 1 80%;}}
