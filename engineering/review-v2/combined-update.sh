@@ -12,17 +12,17 @@ sha=$(gh api "repos/$repo/branches/development" --jq .commit.sha)
 current=$(python3 - "$state/current.json" <<'PY'
 import sys,json
 try:
- d=json.load(open(sys.argv[1])); print(d['sha'],d['port'])
+ d=json.load(open(sys.argv[1])); print(d['sha'],d['slot'])
 except FileNotFoundError: pass
 PY
 )
 read -r oldsha oldport <<<"$current"
 if [[ "$oldsha" == "$sha" && ( "$oldport" == 3190 || "$oldport" == 3191 ) ]]; then
-  if curl -fsS --max-time 3 "http://127.0.0.1:$oldport/api/v1/health" >/dev/null; then exit 0; fi
+  if curl -fsS --unix-socket "$state/slot-$oldport/app.sock" --max-time 3 "http://localhost/api/v1/health" >/dev/null; then exit 0; fi
   oldname="skillor-combined-review-$oldport"
   if [[ $(docker inspect -f '{{ index .Config.Labels "skillor.review.managed" }} {{ index .Config.Labels "skillor.review.sha" }}' "$oldname" 2>/dev/null || true) == "v2 $sha" ]]; then
     docker restart "$oldname" >/dev/null
-    for i in $(seq 1 20); do curl -fsS --max-time 2 "http://127.0.0.1:$oldport/api/v1/health" >/dev/null 2>&1 && exit 0; sleep 2; done
+    for i in $(seq 1 20); do curl -fsS --unix-socket "$state/slot-$oldport/app.sock" --max-time 2 "http://localhost/api/v1/health" >/dev/null 2>&1 && exit 0; sleep 2; done
   fi
 fi
 [[ -z "$oldport" || "$oldport" == 3190 || "$oldport" == 3191 ]] || exit 1
@@ -47,15 +47,15 @@ if docker container inspect "$name" >/dev/null 2>&1; then
   [[ $(docker inspect -f '{{ index .Config.Labels "skillor.review.managed" }}' "$name") == v2 ]] || exit 1
   docker rm -f "$name" >/dev/null
 fi
-# Explicit isolated bridge blocks external services and production databases until a separate dev-service policy is configured.
-net=skillor-review-v2-isolated
-if ! docker network inspect "$net" >/dev/null 2>&1; then docker network create --internal --label skillor.review.managed=v2 "$net" >/dev/null; fi
-[[ $(docker network inspect -f '{{.Internal}} {{ index .Labels "skillor.review.managed" }}' "$net") == 'true v2' ]] || exit 1
-docker run -d --name "$name" --label skillor.review.managed=v2 --label "skillor.review.sha=$sha" --restart unless-stopped --network "$net" --publish "127.0.0.1:$port:3000" --memory 512m --cpus 0.60 --pids-limit 128 --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m --init --log-opt max-size=5m --log-opt max-file=2 "skillor-combined-review:$sha" >/dev/null
+# No network at all: the dedicated Unix socket is the only application transport.
+slotdir="$state/slot-$port"
+[[ ! -L "$slotdir" ]] || exit 1
+install -d -m 2770 -o 1000 -g 10001 "$slotdir"
+docker run -d --name "$name" --label skillor.review.managed=v2 --label "skillor.review.sha=$sha" --restart unless-stopped --network none -e NITRO_UNIX_SOCKET=/review-socket/app.sock -v "$slotdir:/review-socket:rw" --memory 512m --cpus 0.60 --pids-limit 128 --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m --init --log-opt max-size=5m --log-opt max-file=2 "skillor-combined-review:$sha" >/dev/null
 healthy=no
-for i in $(seq 1 45); do if curl -fsS --max-time 2 "http://127.0.0.1:$port/api/v1/health" >/dev/null 2>&1 && curl -fsS --max-time 5 "http://127.0.0.1:$port/" >/dev/null 2>&1; then healthy=yes; break; fi; sleep 2; done
+for i in $(seq 1 45); do if curl -fsS --unix-socket "$slotdir/app.sock" --max-time 2 "http://localhost/api/v1/health" >/dev/null 2>&1 && curl -fsS --unix-socket "$slotdir/app.sock" --max-time 5 "http://localhost/" >/dev/null 2>&1; then healthy=yes; break; fi; sleep 2; done
 if [[ $healthy != yes || $(gh api "repos/$repo/branches/development" --jq .commit.sha) != "$sha" ]]; then docker rm -f "$name" >/dev/null; echo 'Candidate not ready/current; retaining last good preview'; exit 1; fi
-printf '{"sha":"%s","port":%s}\n' "$sha" "$port" > "$state/current.json.new"
+printf '{"sha":"%s","slot":%s}\n' "$sha" "$port" > "$state/current.json.new"
 chmod 644 "$state/current.json.new"; mv "$state/current.json.new" "$state/current.json"
 echo "Combined preview now serving $sha"
 if [[ -n "$oldport" && "$oldport" != "$port" ]]; then
