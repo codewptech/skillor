@@ -1,7 +1,11 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+const reviewPublicOnly = process.env.SKILLOR_REVIEW_PUBLIC_ONLY === "1";
+
 export default defineNuxtConfig({
   css: ["~/assets/css/foundation.css"],
-  modules: ["@nuxt/image", "@comark/vue/nuxt", "@auth0/auth0-nuxt"],
+  // A deliberately separate preview build: no synthetic Auth0 tenant, credentials or session.
+  modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : ["@auth0/auth0-nuxt"])],
+  ...(reviewPublicOnly ? { ignore: ["**/server/middleware/user-sync.ts", "**/server/plugins/user-sync-worker.ts"] } : {}),
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
   routeRules: {
@@ -13,6 +17,8 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
+    reviewPublicOnly,
+    public: { reviewPublicOnly },
     auth0: {
       domain: process.env.NUXT_AUTH0_DOMAIN,
       clientId: process.env.NUXT_AUTH0_CLIENT_ID,

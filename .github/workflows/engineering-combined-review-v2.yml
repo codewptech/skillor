@@ -22,10 +22,13 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           docker build -f engineering/review-v2/Combined.Dockerfile -t "skillor-combined-review:$GITHUB_SHA" .
-          docker run --rm --detach --name review-ci-smoke --network bridge -p 127.0.0.1:3190:3000 "skillor-combined-review:$GITHUB_SHA"
-          trap 'docker rm -f review-ci-smoke >/dev/null 2>&1 || true' EXIT
+          docker network create --internal review-ci-smoke-net
+          trap 'docker rm -f review-ci-smoke >/dev/null 2>&1 || true; docker network rm review-ci-smoke-net >/dev/null 2>&1 || true' EXIT
+          docker run --rm --detach --name review-ci-smoke --network review-ci-smoke-net -p 127.0.0.1:3190:3000 "skillor-combined-review:$GITHUB_SHA"
           for i in $(seq 1 40); do if curl -fsS --max-time 2 http://127.0.0.1:3190/api/v1/health; then break; fi; sleep 2; done
           curl -fsS --max-time 5 http://127.0.0.1:3190/api/v1/health >/dev/null
+          curl -fsS --max-time 5 http://127.0.0.1:3190/ >/dev/null
+          test "$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:3190/auth/login)" = 503
           mkdir -p /tmp/combined-artifact
           docker save "skillor-combined-review:$GITHUB_SHA" | gzip -1 > /tmp/combined-artifact/image.tar.gz
           cd /tmp/combined-artifact
