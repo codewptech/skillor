@@ -31,7 +31,7 @@ import os,json,urllib.request
 h={'Authorization':'Bearer '+os.environ['GH_REVIEW_TOKEN'],'Accept':'application/vnd.github+json','User-Agent':'skillor-review-preflight'}
 def get(p):
  with urllib.request.urlopen(urllib.request.Request('https://api.github.com'+p,headers=h),timeout=20) as r:return json.load(r)
-a=get('/user'); get('/repos/codewptech/skillor/pulls?state=open&per_page=1'); get('/user/codespaces?per_page=1'); print(a['login'])
+a=get('/user'); get('/repos/codewptech/skillor/pulls?state=open&per_page=1'); get('/user/codespaces?per_page=1'); get('/repos/codewptech/skillor/actions/runs?per_page=1'); print(a['login'])
 PY
 )
 [[ $owner =~ ^[A-Za-z0-9-]+$ ]] || exit 1

@@ -19,7 +19,16 @@ export class GitHub {
   space(n){if(!SPACE.test(n))throw Error('Invalid Codespace name');return this.api('/user/codespaces/'+n,{missing:true});}
   create(c){return this.api('/repos/'+REPO+'/codespaces',{method:'POST',body:{ref:c.head,display_name:label(c),machine:'basicLinux32gb',idle_timeout_minutes:5,retention_period_minutes:1440,multi_repo_permissions_opt_out:true,devcontainer_path:'.devcontainer/review-v2/devcontainer.json'}});}
   action(n,a){if(!SPACE.test(n)||!['start','stop','delete'].includes(a))throw Error('Invalid lifecycle action');return this.api('/user/codespaces/'+n+(a==='delete'?'':'/'+a),{method:a==='delete'?'DELETE':'POST',missing:a==='delete'});}
-  async baseline(c){const x=await this.api('/repos/'+REPO+'/commits/'+c.head+'/check-runs?per_page=100');return x.check_runs?.some(r=>r.name==='Development baseline'&&r.status==='completed'&&r.conclusion==='success'&&r.app?.id===15368);}
+  async baseline(c,authors){
+    const exact=p=>p?.number===c.number&&p.head?.sha===c.head&&p.base?.sha===c.base&&p.base?.ref==='development';
+    const checks=await this.pages('/repos/'+REPO+'/commits/'+c.head+'/check-runs','check_runs');
+    const matches=checks.filter(r=>r.name==='Development baseline'&&r.app?.id===15368&&r.head_sha===c.head&&r.pull_requests?.some(exact));
+    matches.sort((a,b)=>b.id-a.id); const r=matches[0];
+    if(!r||r.status!=='completed'||r.conclusion!=='success')return false;
+    const m=String(r.details_url||'').match(/^https:\/\/github\.com\/codewptech\/skillor\/actions\/runs\/([0-9]+)\/job\/[0-9]+$/);if(!m)return false;
+    const run=await this.api('/repos/'+REPO+'/actions/runs/'+m[1]);
+    return run.head_sha===c.head&&run.event==='pull_request'&&run.status==='completed'&&run.conclusion==='success'&&run.path==='.github/workflows/engineering-review-v1.yml'&&run.check_suite_id===r.check_suite?.id&&run.pull_requests?.some(exact)&&authors.has(String(run.triggering_actor?.login||'').toLowerCase());
+  }
   async baseDate(c){const x=await this.api('/repos/'+REPO+'/commits/'+c.base);const d=Date.parse(x.commit?.committer?.date);if(!Number.isFinite(d))throw Error('Cannot establish base date');return d;}
   async ready(name,head){if(!SPACE.test(name)||!SHA.test(head))throw Error('Invalid candidate');const env={PATH:process.env.PATH,HOME:process.env.HOME,GH_TOKEN:this.token,GH_PROMPT_DISABLED:'1'};
     // No shell interpretation on the gateway. The only interpolated value is a validated SHA.
