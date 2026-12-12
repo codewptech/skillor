@@ -48,5 +48,7 @@ jobs:
         run: npm run test --if-present
       - name: Build
         run: npm run build
+      - name: Verify actual review deployment containers
+        run: bash engineering/review-v2/test/container-smoke.sh
       - name: Record baseline result
         run: printf '\nBuild passed. Independent review and real private preview acceptance remain separate gates.\n' >> "$GITHUB_STEP_SUMMARY"
