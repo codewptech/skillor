@@ -36,7 +36,7 @@ export class Engine {
    // Persist creation intent before mutation; no blind retry after ambiguous provider result.
    r.status='creating';await this.persist();s=await this.api.create(r,expected);if(!NAME.test(s?.name||'')||s.repository?.full_name!==REPO||s.display_name!==label(r))throw Error('Unverified creation response');r.name=s.name;await this.persist();
   }else if(stopped(s))await this.api.start(s.name);
-  try{const live=await this.api.waitReady(r.name);if(!owns(live,r)||live.idle_timeout_minutes!==(r.kind==='combined'?240:5))throw Error('Provider policy mismatch');
+  try{const live=await this.api.waitReady(r.name);if(!owns(live,r)||live.idle_timeout_minutes!==(5))throw Error('Provider policy mismatch');
    if(r.kind==='combined'&&r.head!==expected){if(!clean(live))throw Error('Combined environment has unsaved changes');await this.api.updateCombined(live.name,expected);}
    const port=await this.api.verify(live.name,expected);
    if(!port||port.visibility!=='private'||port.sourcePort!==3000||!port.browseUrl||!/^https:\/\/[a-z0-9-]+-3000\.[a-z0-9.-]+\/?$/.test(port.browseUrl))throw Error('Private application port not verified');

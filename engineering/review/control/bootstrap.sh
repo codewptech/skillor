@@ -9,7 +9,7 @@ read -r -p 'Confirm hard zero-overage budgets for Actions and Codespaces (type Z
 test "$zero" = ZERO
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/.github/workflows"
-cp "$src/"{engine.mjs,github.mjs,run.mjs,review-state.json} "$tmp/"
+cp "$src/"{engine.mjs,github.mjs,run.mjs,review-links.mjs,review-state.json} "$tmp/"
 cp "$src/workflow.yml" "$tmp/.github/workflows/lifecycle.yml"
 printf '# Skillor private review lifecycle\nGitHub only. See the private review index issue. No external infrastructure.\n' > "$tmp/README.md"
 cd "$tmp";git init -b main;git add .;git commit -m 'Initialize deterministic private review lifecycle'

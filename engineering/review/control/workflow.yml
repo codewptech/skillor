@@ -19,6 +19,8 @@ on:
         description: 'Exact 40-character base SHA (same as head for combined)'
         type: string
         required: false
+  issue_comment:
+    types: [created]
   schedule:
     - cron: '23 * * * *'
 permissions:
@@ -29,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   lifecycle:
-    if: github.ref == 'refs/heads/main' && vars.REVIEW_ZERO_OVERAGE == 'yes' && (github.event_name != 'schedule' || vars.REVIEW_SCHEDULE_ENABLED == 'yes')
+    if: github.ref == 'refs/heads/main' && vars.REVIEW_ZERO_OVERAGE == 'yes' && (github.event_name != 'schedule' || vars.REVIEW_SCHEDULE_ENABLED == 'yes') && (github.event_name != 'issue_comment' || (github.actor == vars.REVIEW_OWNER && github.event.comment.body == '/open'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
