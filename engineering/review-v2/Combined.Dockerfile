@@ -12,4 +12,4 @@ COPY --from=builder --chown=node:node /src/.output ./.output
 ENV NODE_ENV=production NITRO_HOST=0.0.0.0 NITRO_PORT=3000
 USER node
 EXPOSE 3000
-CMD ["node", ".output/server/index.mjs"]
+CMD ["sh", "-c", "umask 0007; if [ -n \"${NITRO_UNIX_SOCKET:-}\" ]; then rm -f -- \"$NITRO_UNIX_SOCKET\"; fi; exec node .output/server/index.mjs"]

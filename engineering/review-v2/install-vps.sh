@@ -9,7 +9,7 @@ conf=/etc/skillor-review-v2; opt=/opt/skillor-review-v2; gateway=skillor-review-
 for x in docker nginx systemctl python3 openssl curl ss apt-get; do command -v "$x" >/dev/null || { echo "Missing required VPS software: $x"; exit 1; }; done
 [[ ! -e "$conf" && ! -e "$opt" && ! -e /etc/nginx/conf.d/skillor-review-v2.conf ]] || { echo 'Review V2 installation already exists or is partial; inspect before rerunning.'; exit 1; }
 if docker container inspect "$gateway" >/dev/null 2>&1; then echo 'Gateway name already exists'; exit 1; fi
-for p in 3190 3191 3199; do if ss -H -ltn "sport = :$p" | grep -q .; then echo "Port $p occupied; refusing to affect another service"; exit 1; fi; done
+for p in 3199; do if ss -H -ltn "sport = :$p" | grep -q .; then echo "Port $p occupied; refusing to affect another service"; exit 1; fi; done
 if nginx -T 2>/dev/null | grep -E 'server_name[^;]*(review\.skillor\.in|\*\.review\.skillor\.in)' >/dev/null; then echo 'Existing review virtual host detected; inspect before installing'; exit 1; fi
 mem=$(awk '/MemAvailable:/{print $2}' /proc/meminfo); disk=$(df -Pk /var/lib | awk 'NR==2{print $4}')
 [[ ${mem:-0} -ge 1048576 && ${disk:-0} -ge 4194304 ]] || { echo 'Not enough available memory/disk to isolate preview safely; production untouched.'; exit 1; }

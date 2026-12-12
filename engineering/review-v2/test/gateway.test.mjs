@@ -1,14 +1,14 @@
-import test from 'node:test';import assert from 'node:assert/strict';import http from 'node:http';import {spawn} from 'node:child_process';import {once} from 'node:events';import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {scryptSync} from 'node:crypto';import {fileURLToPath,pathToFileURL} from 'node:url';
+import test from 'node:test';import assert from 'node:assert/strict';import http from 'node:http';import {spawn} from 'node:child_process';import {once} from 'node:events';import {mkdtempSync,writeFileSync,rmSync,mkdirSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {scryptSync} from 'node:crypto';import {fileURLToPath,pathToFileURL} from 'node:url';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function listen(server,port=0){return new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>resolve(server.address().port));});}
 const stop=server=>new Promise(r=>server.close(r));
 test('local HTTP gateway: private, same stable host, credential isolation, no wake on asset/HEAD, retired URL gone', {timeout:15000}, async()=>{
  const dir=mkdtempSync(join(tmpdir(),'skrv2-gateway-'));let child,backend;try{
   let received=[];backend=http.createServer((req,res)=>{received.push(req.headers);res.writeHead(200,{'Set-Cookie':'test=value; Domain=.skillor.in','Content-Type':'text/plain'});res.end('combined fixture');});
-  // Match the exact two reserved combined ports; test runners do not access the real VPS.
-  const appPort=await listen(backend,3190);const reservation=http.createServer();const port=await listen(reservation);await stop(reservation);
+  // Same private socket transport as the real combined runtime.
+  mkdirSync(join(dir,'slot-3190'));await new Promise((resolve,reject)=>{backend.once('error',reject);backend.listen(join(dir,'slot-3190','app.sock'),resolve);});const reservation=http.createServer();const port=await listen(reservation);await stop(reservation);
   const state=join(dir,'state.json'),combined=join(dir,'combined.json'),mock=join(dir,'mock.mjs');
-  writeFileSync(state,JSON.stringify({99:{number:99,retired:true,lastActivity:0}}));writeFileSync(combined,JSON.stringify({sha:'a'.repeat(40),port:appPort}));
+  writeFileSync(state,JSON.stringify({99:{number:99,retired:true,lastActivity:0}}));writeFileSync(combined,JSON.stringify({sha:'a'.repeat(40),slot:3190}));
   writeFileSync(mock,`const real=globalThis.fetch;globalThis.fetch=async(url,opts)=>{if(String(url).startsWith('https://api.github.com/')){if(opts?.method&&opts.method!=='GET')throw Error('Unexpected provider mutation in HTTP test');return new Response('[]',{status:200,headers:{'Content-Type':'application/json'}});}return real(url,opts);};`);
   const password='example-review-password',salt='01'.repeat(16),auth='Basic '+Buffer.from('owner:'+password).toString('base64');
   child=spawn(process.execPath,['--import',pathToFileURL(mock).href,fileURLToPath(new URL('../server.mjs',import.meta.url))],{env:{PATH:process.env.PATH,HOME:dir,GH_TOKEN:'fixture-only',REVIEW_OWNER_LOGIN:'owner',REVIEW_PASSWORD_HASH:salt+':'+scryptSync(password,Buffer.from(salt,'hex'),32).toString('hex'),REVIEW_STATE:state,REVIEW_COMBINED_STATE:combined,REVIEW_PORT:String(port)},stdio:'ignore'});
