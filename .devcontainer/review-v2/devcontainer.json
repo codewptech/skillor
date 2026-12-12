@@ -5,6 +5,6 @@
   "forwardPorts": [3000],
   "portsAttributes": {"3000": {"label": "Private Skillor review", "onAutoForward": "silent", "visibility": "private"}},
   "remoteUser": "node",
-  "postCreateCommand": "npm ci && npx --no-install prisma generate && npm run build",
+  "postCreateCommand": "npm ci && npx --no-install prisma generate && SKILLOR_REVIEW_PUBLIC_ONLY=1 npm run build",
   "postStartCommand": "bash engineering/review-v2/start.sh"
 }

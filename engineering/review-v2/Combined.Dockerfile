@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npx --no-install prisma generate && npm run build
+RUN npx --no-install prisma generate && SKILLOR_REVIEW_PUBLIC_ONLY=1 npm run build
 FROM node:24-bookworm-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl && rm -rf /var/lib/apt/lists/*

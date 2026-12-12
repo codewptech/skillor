@@ -13,7 +13,7 @@ cleanup() {
   docker rm -f "$gateway" "$app" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
   docker image rm "$appimg" "$gwimg" >/dev/null 2>&1 || true
-  rm -rf "$tmp"
+  sudo rm -rf -- "$tmp"
 }
 trap cleanup EXIT
 # Names and loopback ports match installer topology, but only on an isolated CI runner.
@@ -29,6 +29,11 @@ for i in $(seq 1 45); do
 done
 if [[ $healthy != yes ]]; then docker logs --tail 60 "$app"; exit 1; fi
 test -s "$tmp/root.html"
+# The preview is not an authentication bypass. No Auth0 credentials or protected routes.
+for p in /auth/login /api/auth/login /api/v1/private-test; do
+  [[ $(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:3190$p") == 503 ]]
+done
+if docker logs "$app" 2>&1 | grep -q "Auth0 configuration error"; then echo "Unexpected Auth0 startup in public review"; exit 1; fi
 mkdir -p "$tmp/state/home" "$tmp/combined"
 sha=$(git rev-parse HEAD)
 printf '{"sha":"%s","port":3190}\n' "$sha" > "$tmp/combined/current.json"
