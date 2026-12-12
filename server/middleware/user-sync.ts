@@ -7,6 +7,8 @@ import {
 } from "../utils/user-sync-cache";
 
 export default defineEventHandler(async (event) => {
+  // Public-only preview never creates or consumes a student session.
+  if (useRuntimeConfig(event).reviewPublicOnly) return;
   const path = getRequestURL(event).pathname;
 
   if (

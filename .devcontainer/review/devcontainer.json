@@ -1,0 +1,20 @@
+{
+  "name": "Skillor private review",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-24-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  "forwardPorts": [
+    3000
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "Skillor review",
+      "visibility": "private",
+      "onAutoForward": "silent"
+    }
+  },
+  "remoteUser": "node",
+  "postCreateCommand": "npm ci && npx --no-install prisma generate && SKILLOR_REVIEW_PUBLIC_ONLY=1 npm run build",
+  "postStartCommand": "bash engineering/review/start.sh"
+}

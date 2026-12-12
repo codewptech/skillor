@@ -1,0 +1,57 @@
+name: Skillor private review lifecycle
+run-name: Review ${{ inputs.operation || github.event_name }} ${{ inputs.request_id || github.event.issue.number || github.run_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [reconcile, open, accept]
+        required: true
+        default: reconcile
+      request_id:
+        description: 'Unique activation/verification request identifier'
+        type: string
+        required: false
+      review_id:
+        description: 'combined or PR number'
+        type: string
+        required: false
+      head:
+        description: 'Exact 40-character head SHA'
+        type: string
+        required: false
+      base:
+        description: 'Exact 40-character base SHA (same as head for combined)'
+        type: string
+        required: false
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '23 * * * *'
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: skillor-review-lifecycle
+  cancel-in-progress: false
+jobs:
+  lifecycle:
+    if: github.ref == 'refs/heads/main' && vars.REVIEW_ZERO_OVERAGE == 'yes' && (github.event_name != 'schedule' || vars.REVIEW_SCHEDULE_ENABLED == 'yes') && (github.event_name != 'issue_comment' || (github.actor == vars.REVIEW_OWNER && github.event.comment.body == '/open'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Lifecycle
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEW_CODESPACES_TOKEN: ${{ secrets.REVIEW_CODESPACES_TOKEN }}
+          REVIEW_ZERO_OVERAGE: ${{ vars.REVIEW_ZERO_OVERAGE }}
+          REVIEW_OWNER: ${{ vars.REVIEW_OWNER }}
+          REVIEW_TRUSTED_AUTHORS: ${{ vars.REVIEW_TRUSTED_AUTHORS }}
+          REVIEW_INDEX_ISSUE: ${{ vars.REVIEW_INDEX_ISSUE }}
+        run: node run.mjs

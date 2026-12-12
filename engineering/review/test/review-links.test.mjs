@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {requestId,entryBody,entryId} from '../control/review-links.mjs';
+const event={action:'created',comment:{user:{login:'owner'},body:'/open'},issue:{number:2,state:'open'}};
+test('stable entry maps to current review, not arbitrary issue',()=>{assert.equal(requestId(event,'owner',{combined:2,'41':3}),'combined');assert.throws(()=>requestId(event,'owner',{'41':3}),/registered/);});
+test('untrusted, edited, closed and PR comments cannot launch',()=>{for(const e of [{...event,action:'edited'},{...event,comment:{...event.comment,user:{login:'stranger'}}},{...event,issue:{...event.issue,state:'closed'}},{...event,issue:{...event.issue,pull_request:{}}}])assert.throws(()=>requestId(e,'owner',{combined:2}),/Unauthorized/);});
+test('sleeping and retired entries expose no stale preview URL',()=>{const r={status:'stopped',head:'a'.repeat(40),base:'b'.repeat(40),url:'https://example.invalid/'};assert.ok(!entryBody('41',r).includes(r.url));assert.ok(!entryBody('41',undefined).includes('/open'));assert.ok(entryBody('41',{...r,status:'verified'}).includes(r.url));});
