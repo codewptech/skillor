@@ -38,12 +38,15 @@ jobs:
         run: npm ci
       - name: Generate isolated client
         run: npx --no-install prisma generate
-      - name: Test review tooling
-        run: node --test engineering/review/test/*.test.mjs
+      - name: Test URL-first review lifecycle
+        run: |
+          node --test engineering/review-v2/test/*.test.mjs
+          for f in engineering/review-v2/*.mjs; do node --check "$f"; done
+          for f in engineering/review-v2/*.sh; do bash -n "$f"; done
+          python3 -m py_compile engineering/review-v2/dns-setup.py
       - name: Test application when present
         run: npm run test --if-present
       - name: Build
         run: npm run build
       - name: Record baseline result
-        run: |
-          printf '\nBuild passed. Independent review, real feature acceptance and owner preview are separate gates.\n' >> "$GITHUB_STEP_SUMMARY"
+        run: printf '\nBuild passed. Independent review and real private preview acceptance remain separate gates.\n' >> "$GITHUB_STEP_SUMMARY"
