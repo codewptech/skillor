@@ -1,0 +1,2 @@
+<script setup lang="ts">import type {NuxtError} from '#app'; defineProps<{error:NuxtError}>()</script>
+<template><div class="sk-container directory-page"><BrandLogo/><h1>{{error.statusCode===404?'Page not found':'This page is temporarily unavailable'}}</h1><p>{{error.statusCode===404?'The requested address does not exist.':'Try again later or return to the homepage.'}}</p><button class="button" type="button" @click="clearError({redirect:'/'})">Return home</button></div></template>

@@ -1,0 +1,39 @@
+{
+  "fonts": {
+    "Inter": {
+      "version": "4.1",
+      "upstream": "https://github.com/rsms/inter/tree/e3a3d4c57d5ecc01453a575621882a384c1995a3"
+    },
+    "SourceSerif4": {
+      "version": "4.005R",
+      "upstream": "https://github.com/adobe-fonts/source-serif/tree/2823e993c53fca27c5c8749f529b56a5a7c77b6b"
+    }
+  },
+  "icons": {
+    "family": "Phosphor",
+    "version": "2.1.1",
+    "upstream": "https://github.com/phosphor-icons/core/tree/2b75f3ad12b420c9504ef05df8d2564a28f8500e"
+  },
+  "gitBlobHashes": {
+    "public/fonts/inter/inter-variable.woff2": "5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212",
+    "public/fonts/inter/inter-variable-italic.woff2": "b3530f3f5269165314114a9e1c2f129e20fddcbd",
+    "public/fonts/inter/LICENSE.txt": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea",
+    "public/fonts/source-serif-4/source-serif-4-variable.woff2": "cca344bfa7707992bf39271ee999e385c3727de2",
+    "public/fonts/source-serif-4/source-serif-4-italic.woff2": "9fcf4743dfa259398b94c430ca009ef9a98048dd",
+    "public/fonts/source-serif-4/LICENSE.txt": "ebe298c6b488d68a43ec9b60155fb6b862a46bc1",
+    "app/assets/icons/book-open-duotone.svg": "e25810b87cf4c021810b1de3ac7a800806df1f1c",
+    "app/assets/icons/article-duotone.svg": "68a24d4e7c5aa3578185c921a1aeb33c52950c0d",
+    "app/assets/icons/briefcase-duotone.svg": "b7e936d76f94b009685b95ec396b4e5e3542d5c5",
+    "app/assets/icons/clipboard-text-duotone.svg": "083a1391646dc732910b5b022d187f33636a3f73",
+    "app/assets/icons/video-conference-duotone.svg": "dda62f7fb47821e67da8a9e3f6d0ffa401a431aa",
+    "app/assets/icons/folder-open-duotone.svg": "f9c34a8c36e3280010b7aee0f9e500ef23b94d34",
+    "app/assets/icons/compass-duotone.svg": "c09af2a3a1407029e4a000df12c0b0db3ee8160d",
+    "app/assets/icons/magnifying-glass-bold.svg": "0a90a2fb046122463e4624d136e912467374a6ee",
+    "app/assets/icons/list-bold.svg": "2c0e28466eb84bf22a52aaa0f5b3162e8679aaa8",
+    "app/assets/icons/x-bold.svg": "11aeb1261618a07e23bc54a3908a7cf50f6cd8f4",
+    "app/assets/icons/arrow-right.svg": "7ef927ee191294774c75c796cb85311c4a0c01a1",
+    "app/assets/icons/caret-down.svg": "c6e84e840434f8d913527e9bf72aeeffc1261d7f",
+    "app/assets/icons/user-circle.svg": "485fd0de7cd47fc86abacc9de848f7f5d8acd596",
+    "app/assets/icons/LICENSE.txt": "78c9810819776e135d314adc0ff26eda7bec8b38"
+  }
+}

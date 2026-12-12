@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {REPO,candidate,owned,clean,stopped,exactReview,previewUrl,selectSpace,specificLabel,combinedLabel} from '../policy.mjs';
+const h='a'.repeat(40),b='b'.repeat(40),p=()=>({number:40,state:'open',head:{sha:h,ref:'build/test',repo:{full_name:REPO}},base:{sha:b,ref:'development',repo:{full_name:REPO}}});
+test('exact open candidate',()=>assert.deepEqual(candidate(p(),40),{number:40,head:h,base:b,branch:'build/test'}));
+for(const [name,modify] of [['fork',x=>x.head.repo.full_name='other/repo'],['closed',x=>x.state='closed'],['main',x=>x.base.ref='main'],['bad SHA',x=>x.head.sha='main']])test('reject '+name,()=>{const x=p();modify(x);assert.throws(()=>candidate(x,40));});
+test('head and base must both match',()=>{const c=candidate(p(),40);assert.ok(exactReview(c,h,b));assert.ok(!exactReview(c,h,h));});
+const s={name:'example-space',display_name:specificLabel(40),repository:{full_name:REPO},git_status:{has_uncommitted_changes:false,has_unpushed_changes:false},state:'Shutdown'};
+test('one combined identity and many independent specific identities',()=>{assert.notEqual(combinedLabel,specificLabel(40));assert.notEqual(specificLabel(40),specificLabel(41));});
+test('strict ownership',()=>{assert.ok(owned(s,specificLabel(40)));assert.ok(!owned(s,specificLabel(41)));assert.ok(!owned({...s,repository:{full_name:'other/repo'}},specificLabel(40)));});
+test('dirty or unknown status not deletable',()=>{assert.ok(clean(s));assert.ok(!clean({}));assert.ok(!clean({...s,git_status:{has_uncommitted_changes:true,has_unpushed_changes:false}}));});
+test('duplicate provider results fail closed',()=>assert.throws(()=>selectSpace([s,s],specificLabel(40))));
+test('provider state and native private port URL',()=>{assert.ok(stopped(s));assert.ok(!stopped({...s,state:'Available'}));assert.equal(previewUrl(s),'https://example-space-3000.app.github.dev/');});
