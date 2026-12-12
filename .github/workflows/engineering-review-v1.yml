@@ -43,6 +43,8 @@ jobs:
           node --test engineering/review/test/*.test.mjs
           node --check engineering/review/lifecycle.mjs
           bash -n engineering/review/start.sh
+          bash -n engineering/review/control/bootstrap.sh
+          for f in engineering/review/control/*.mjs; do node --check "$f"; done
       - name: Test application when present
         run: npm run test --if-present
       - name: Build
